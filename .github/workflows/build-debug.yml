@@ -46,10 +46,15 @@ jobs:
           fi
 
       - name: Build Full debug APK
-        run: ./gradlew -PprCi=true :app:assembleFullDebug :app:testFullDebugUnitTest --continue --stacktrace
+        id: build_apk
+        run: ./gradlew -PprCi=true :app:assembleFullDebug --stacktrace
+
+      - name: Run Full debug unit tests
+        run: ./gradlew -PprCi=true :app:testFullDebugUnitTest --stacktrace
 
       - name: Locate debug APK
         id: apk
+        if: ${{ always() && steps.build_apk.outcome == 'success' }}
         run: |
           apk="app/build/outputs/apk/full/debug/app-full-debug.apk"
           if [[ ! -f "$apk" ]]; then
@@ -63,6 +68,7 @@ jobs:
           echo "apk=$RUNNER_TEMP/app-full-debug.apk" >> "$GITHUB_OUTPUT"
 
       - name: Upload Full debug APK
+        if: ${{ always() && steps.apk.outcome == 'success' }}
         uses: actions/upload-artifact@v6
         with:
           name: app-full-debug
