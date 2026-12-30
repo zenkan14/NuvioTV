@@ -342,7 +342,7 @@
     <string name="zina_mac_address_fallback">If unset, the fallback is %1$s.</string>
     <string name="zina_mac_address_invalid">Enter a MAC address as AA:BB:CC:DD:EE:FF.</string>
     <string name="zina_mac_address_saved">MAC address saved.</string>
-    <string name="zina_mac_address_save_failed">Couldn't save the MAC address. Try again.</string>
+    <string name="zina_mac_address_save_failed">Couldn\'t save the MAC address. Try again.</string>
 
     <string name="appearance_font">App Font</string>
     <string name="appearance_font_subtitle">Choose your preferred font</string>
