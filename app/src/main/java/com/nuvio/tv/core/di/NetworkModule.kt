@@ -139,11 +139,20 @@ object NetworkModule {
     @Provides
     @Singleton
     @Named("zina")
-    fun provideZinaOkHttpClient(okHttpClient: OkHttpClient): OkHttpClient {
-        val builder = okHttpClient.newBuilder().cache(null)
-        builder.interceptors().removeAll { it is HttpLoggingInterceptor }
-        return builder.build()
-    }
+    fun provideZinaOkHttpClient(): OkHttpClient = OkHttpClient.Builder()
+        .dns(IPv4FirstDns())
+        .socketFactory(NoDelaySocketFactory)
+        .connectTimeout(30, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
+        .addInterceptor { chain ->
+            val version = BuildConfig.VERSION_NAME.ifBlank { "dev" }
+            chain.proceed(
+                chain.request().newBuilder()
+                    .header("User-Agent", "ZenTV/$version")
+                    .build()
+            )
+        }
+        .build()
 
     /**
      * Permissive client for addon-provided URLs, including self-hosted servers with self-signed

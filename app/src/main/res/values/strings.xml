@@ -691,7 +691,14 @@
     <string name="confirm_exit_toast">Press back again to exit</string>
     <string name="settings_debug">Debug</string>
     <string name="settings_plugins_section_subtitle">Manage repositories, providers, and plugin states</string>
-    <string name="settings_account_section_subtitle">Account and sync status</string>
+    <string name="settings_account_section_subtitle">Zen TV account connection</string>
+    <string name="zen_account_auth_description">Send a Zen TV authentication request using the MAC address saved in Integrations.</string>
+    <string name="zen_account_mac_hint">The same resolved MAC address is sent as both device_id and mc. The server response does not yet establish a persisted account session.</string>
+    <string name="zen_account_connect">Send Zen TV authentication request</string>
+    <string name="zen_account_connecting">Sending request...</string>
+    <string name="zen_account_connect_success">Zen TV returned HTTP %1$d.</string>
+    <string name="zen_account_connect_http_error">Zen TV returned HTTP %1$d.</string>
+    <string name="zen_account_connect_network_error">Could not reach Zen TV. Check the connection and try again.</string>
     <string name="account_stat_addons">addons</string>
     <string name="account_stat_plugins">plugins</string>
     <string name="account_stat_library">library</string>

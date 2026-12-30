@@ -46,7 +46,7 @@ jobs:
           fi
 
       - name: Build Full debug APK
-        run: ./gradlew -PprCi=true :app:assembleFullDebug --stacktrace
+        run: ./gradlew -PprCi=true :app:assembleFullDebug :app:testFullDebugUnitTest --continue --stacktrace
 
       - name: Locate debug APK
         id: apk
@@ -68,4 +68,15 @@ jobs:
           name: app-full-debug
           path: ${{ steps.apk.outputs.apk }}
           if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload Full debug unit test reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: full-debug-unit-test-reports
+          path: |
+            app/build/reports/tests/testFullDebugUnitTest
+            app/build/test-results/testFullDebugUnitTest/*.xml
+          if-no-files-found: ignore
           retention-days: 7
