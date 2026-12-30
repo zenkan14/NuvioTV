@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Nuvio</string>
+    <string name="app_name">Zen TV</string>
     <string name="tv_channel_continue_watching">Pokračovat ve sledování</string>
     <string name="type_movie">Film</string>
     <string name="type_movies">Filmy</string>
@@ -331,7 +331,7 @@
     <string name="theme_color_emerald">Smaragdová</string>
     <string name="theme_color_amber">Jantarová</string>
     <string name="theme_color_rose">Růžová</string>
-    <string name="theme_color_white">Bílá</string>
+    <string name="theme_color_white">Zen TV</string>
     <string name="appearance_amoled_mode">AMOLED režim</string>
     <string name="appearance_amoled_mode_subtitle">Použít čistě černou pro pozadí aplikace</string>
     <string name="appearance_amoled_surfaces_mode">Čistě černé plochy</string>
@@ -2079,7 +2079,7 @@
     <string name="cd_preview">Náhled</string>
     <string name="cd_test">Test</string>
     <string name="cd_unlink">Odpojit</string>
-    <string name="cd_nuvio_logo">NuvioTV</string>
+    <string name="cd_nuvio_logo">Zen TV logo</string>
     <string name="cd_trakt_logo">Logo Trakt</string>
     <string name="cd_trakt_qr">QR kód aktivace Trakt</string>
     <string name="cd_imdb">IMDb</string>

@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Nuvio</string>
+    <string name="app_name">Zen TV</string>
     <string name="tv_channel_continue_watching">繼續觀看</string>
     <string name="type_movie">電影</string>
     <string name="type_movies">電影</string>
@@ -337,7 +337,7 @@
     <string name="theme_color_emerald">翡翠綠</string>
     <string name="theme_color_amber">琥珀</string>
     <string name="theme_color_rose">玫瑰</string>
-    <string name="theme_color_white">白色</string>
+    <string name="theme_color_white">Zen TV</string>
     <string name="theme_color_custom">自訂</string>
     <string name="custom_theme_title">您的自訂漸層</string>
     <string name="custom_theme_subtitle">為您的主題選擇三種顏色。選擇一種顏色以編輯它。</string>
@@ -2417,7 +2417,7 @@
     <string name="cd_preview">預覽</string>
     <string name="cd_test">測試</string>
     <string name="cd_unlink">取消連結</string>
-    <string name="cd_nuvio_logo">NuvioTV</string>
+    <string name="cd_nuvio_logo">Zen TV logo</string>
     <string name="cd_trakt_logo">Trakt 標誌</string>
     <string name="cd_trakt_qr">Trakt 啟用 QR</string>
     <string name="cd_imdb">IMDb</string>

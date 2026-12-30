@@ -1523,7 +1523,7 @@
     <string name="genre_war_politics">Wojna i polityka</string>
     <string name="genre_western">Western</string>
 
-    <string name="app_name">Nuvio</string>
+    <string name="app_name">Zen TV</string>
     <string name="type_unknown">Nieznany</string>
 
     <string name="cd_play">Odtwórz</string>
@@ -1557,7 +1557,7 @@
     <string name="cd_preview">Podgląd</string>
     <string name="cd_test">Test</string>
     <string name="cd_unlink">Odłącz</string>
-    <string name="cd_nuvio_logo">NuvioTV</string>
+    <string name="cd_nuvio_logo">Zen TV logo</string>
     <string name="cd_trakt_logo">Logo Trakt</string>
     <string name="cd_trakt_qr">Kod QR aktywacji Trakt</string>
     <string name="cd_imdb">IMDb</string>
@@ -1954,7 +1954,7 @@
     <string name="theme_color_emerald">Szmaragd</string>
     <string name="theme_color_amber">Bursztyn</string>
     <string name="theme_color_rose">Róż</string>
-    <string name="theme_color_white">Biel</string>
+    <string name="theme_color_white">Zen TV</string>
     <string name="collections_editor_add_source">Dodaj źródło</string>
     <string name="collections_editor_add_tmdb_source">Dodaj źródło TMDB</string>
     <string name="collections_editor_edit_tmdb_source">Edytuj źródło TMDB</string>

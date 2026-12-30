@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Nuvio</string>
+    <string name="app_name">Zen TV</string>
     <string name="tv_channel_continue_watching">Lanjutkan Menonton</string>
     <string name="type_movie">Film</string>
     <string name="type_movies">Film</string>
@@ -337,7 +337,7 @@
     <string name="theme_color_emerald">Zamrud</string>
     <string name="theme_color_amber">Amber</string>
     <string name="theme_color_rose">Mawar</string>
-    <string name="theme_color_white">Melati</string>
+    <string name="theme_color_white">Zen TV</string>
     <string name="appearance_amoled_mode">Mode AMOLED</string>
     <string name="appearance_amoled_mode_subtitle">Gunakan hitam pekat untuk latar belakang aplikasi</string>
     <string name="appearance_amoled_surfaces_mode">Permukaan Hitam Pekat</string>
@@ -1929,7 +1929,7 @@
     <string name="cd_preview">Pratinjau</string>
     <string name="cd_test">Tes</string>
     <string name="cd_unlink">Putuskan Tautan</string>
-    <string name="cd_nuvio_logo">NuvioTV</string>
+    <string name="cd_nuvio_logo">Zen TV logo</string>
     <string name="cd_trakt_logo">Logo Trakt</string>
     <string name="cd_trakt_qr">QR aktivasi Trakt</string>
     <string name="cd_imdb">IMDb</string>

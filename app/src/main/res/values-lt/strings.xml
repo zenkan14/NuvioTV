@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Nuvio</string>
+    <string name="app_name">Zen TV</string>
     <string name="type_movie">Filmas</string>
     <string name="type_series">Serialas</string>
     <string name="type_unknown">Nežinoma</string>
@@ -1169,7 +1169,7 @@
     <string name="theme_color_emerald">Smaragdo</string>
     <string name="theme_color_amber">Gintaro</string>
     <string name="theme_color_rose">Rožinė</string>
-    <string name="theme_color_white">Balta</string>
+    <string name="theme_color_white">Zen TV</string>
     <string name="theme_color_custom">Pasirinktinė</string>
     <string name="custom_theme_title">Jūsų pasirinktas gradientas</string>
     <string name="custom_theme_subtitle">Pasirinkite tris temos spalvas. Pasirinkite spalvą, kad ją pakeistumėte.</string>
@@ -2570,7 +2570,7 @@
     <string name="cd_trailer_controls">Anonso valdikliai</string>
     <string name="cd_seek_bar">Persukimo juosta</string>
     <string name="cd_unlink">Atsieti</string>
-    <string name="cd_nuvio_logo">NuvioTV</string>
+    <string name="cd_nuvio_logo">Zen TV logo</string>
     <string name="cd_trakt_logo">„Trakt“ logotipas</string>
     <string name="cd_trakt_qr">„Trakt“ aktyvavimo QR kodas</string>
     <string name="cd_imdb">IMDb</string>

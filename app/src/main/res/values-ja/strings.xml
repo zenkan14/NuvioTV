@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Nuvio</string>
+    <string name="app_name">Zen TV</string>
     <string name="tv_channel_continue_watching">視聴を続ける</string>
     <string name="type_movie">映画</string>
     <string name="type_movies">映画</string>
@@ -355,7 +355,7 @@
     <string name="theme_color_emerald">エメラルド</string>
     <string name="theme_color_amber">アンバー</string>
     <string name="theme_color_rose">ローズ</string>
-    <string name="theme_color_white">ホワイト</string>
+    <string name="theme_color_white">Zen TV</string>
     <string name="theme_color_custom">カスタム</string>
     <string name="custom_theme_title">カスタムグラデーション</string>
     <string name="custom_theme_subtitle">テーマに3色選択してください。色を選択して編集できます。</string>
@@ -2762,7 +2762,7 @@
     <string name="cd_trailer_controls">予告編コントロール</string>
     <string name="cd_seek_bar">シークバー</string>
     <string name="cd_unlink">リンク解除</string>
-    <string name="cd_nuvio_logo">NuvioTV</string>
+    <string name="cd_nuvio_logo">Zen TV logo</string>
     <string name="cd_trakt_logo">Traktロゴ</string>
     <string name="cd_trakt_qr">Trakt認証QR</string>
     <string name="cd_imdb">IMDb</string>

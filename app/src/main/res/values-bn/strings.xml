@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Nuvio</string>
+    <string name="app_name">Zen TV</string>
     <string name="tv_channel_continue_watching">দেখা চালিয়ে যান</string>
     <string name="type_movie">মুভি</string>
     <string name="type_movies">সিনেমা</string>
@@ -316,7 +316,7 @@
     <string name="theme_color_emerald">এমরাল্ড</string>
     <string name="theme_color_amber">অম্বর</string>
     <string name="theme_color_rose">রোজ</string>
-    <string name="theme_color_white">সাদা</string>
+    <string name="theme_color_white">Zen TV</string>
     <string name="theme_color_custom">কাস্টম</string>
     <string name="custom_theme_title">আপনার কাস্টম গ্রেডিয়েন্ট</string>
     <string name="custom_theme_subtitle">আপনার থিমের জন্য তিনটি রঙ নির্বাচন করুন। এটি এডিট করতে একটি রং নির্বাচন করুন।</string>
@@ -2350,7 +2350,7 @@
     <string name="cd_preview">পূর্বরূপ</string>
     <string name="cd_test">টেস্ট</string>
     <string name="cd_unlink">আনলিংক করুন</string>
-    <string name="cd_nuvio_logo">NuvioTV</string>
+    <string name="cd_nuvio_logo">Zen TV logo</string>
     <string name="cd_trakt_logo">Trakt লোগো</string>
     <string name="cd_trakt_qr">Trakt অ্যাক্টিভেশন QR</string>
     <string name="cd_imdb">IMDb</string>

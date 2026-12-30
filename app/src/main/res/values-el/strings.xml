@@ -1,5 +1,5 @@
 <resources>
-  <string name="app_name">Nuvio</string>
+  <string name="app_name">Zen TV</string>
   <string name="tv_channel_continue_watching">Συνέχεια παρακολούθησης</string>
   <string name="type_movie">Ταινία</string>
   <string name="type_movies">Ταινίες</string>
@@ -357,7 +357,7 @@
   <string name="theme_color_emerald">Σμαραγδί</string>
   <string name="theme_color_amber">Κεχριμπάρι</string>
   <string name="theme_color_rose">Ροζ</string>
-  <string name="theme_color_white">Λευκό</string>
+  <string name="theme_color_white">Zen TV</string>
   <string name="theme_color_gold">Χρυσό</string>
   <string name="theme_color_jade">Νεφρίτης</string>
   <string name="theme_color_rose_gold">Ροζ χρυσό</string>
@@ -2541,7 +2541,7 @@
   <string name="cd_trailer_controls">Χειριστήρια τρέιλερ</string>
   <string name="cd_seek_bar">Γραμμή προόδου αναπαραγωγής</string>
   <string name="cd_unlink">Αποσύνδεση</string>
-  <string name="cd_nuvio_logo">NuvioTV</string>
+  <string name="cd_nuvio_logo">Zen TV logo</string>
   <string name="cd_trakt_logo">Λογότυπο Trakt</string>
   <string name="cd_trakt_qr">QR ενεργοποίησης Trakt</string>
   <string name="cd_imdb">IMDb</string>

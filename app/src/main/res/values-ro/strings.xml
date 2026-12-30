@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Nuvio</string>
+    <string name="app_name">Zen TV</string>
     <string name="tv_channel_continue_watching">Continuă vizionarea</string>
     <string name="type_movie">Film</string>
     <string name="type_movies">Filme</string>
@@ -348,7 +348,7 @@
     <string name="theme_color_emerald">Smarald</string>
     <string name="theme_color_amber">Chihlimbar</string>
     <string name="theme_color_rose">Roz</string>
-    <string name="theme_color_white">Alb</string>
+    <string name="theme_color_white">Zen TV</string>
     <string name="theme_color_custom">Personalizat</string>
     <string name="custom_theme_title">Gradientul tău personalizat</string>
     <string name="custom_theme_subtitle">Alege trei culori pentru tema ta. Selectează o culoare pentru a o edita.</string>
@@ -2693,7 +2693,7 @@
     <string name="cd_trailer_controls">Controale trailer</string>
     <string name="cd_seek_bar">Bară de derulare</string>
     <string name="cd_unlink">Dezasociază</string>
-    <string name="cd_nuvio_logo">NuvioTV</string>
+    <string name="cd_nuvio_logo">Zen TV logo</string>
     <string name="cd_trakt_logo">Logo Trakt</string>
     <string name="cd_trakt_qr">QR activare Trakt</string>
     <string name="cd_imdb">IMDb</string>

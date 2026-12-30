@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Nuvio</string>
+    <string name="app_name">Zen TV</string>
     <string name="tv_channel_continue_watching">Continue Watching</string>
     <string name="type_movie">Movie</string>
     <string name="type_movies">Movies</string>
@@ -336,6 +336,14 @@
     <string name="appearance_language_dialog_title">Choose Language</string>
     <string name="appearance_language_restart_hint">Restart the app to apply the language change.</string>
 
+    <string name="zina_mac_address_title">Zina TV custom MAC address</string>
+    <string name="zina_mac_address_description">Used for Zina TV authentication only. Nuvio sign-in and playback are unchanged.</string>
+    <string name="zina_mac_address_field_label">MAC address</string>
+    <string name="zina_mac_address_fallback">If unset, the fallback is %1$s.</string>
+    <string name="zina_mac_address_invalid">Enter a MAC address as AA:BB:CC:DD:EE:FF.</string>
+    <string name="zina_mac_address_saved">MAC address saved.</string>
+    <string name="zina_mac_address_save_failed">Couldn't save the MAC address. Try again.</string>
+
     <string name="appearance_font">App Font</string>
     <string name="appearance_font_subtitle">Choose your preferred font</string>
     <string name="appearance_font_dialog_title">Choose Font</string>
@@ -355,7 +363,7 @@
     <string name="theme_color_emerald">Emerald</string>
     <string name="theme_color_amber">Amber</string>
     <string name="theme_color_rose">Rose</string>
-    <string name="theme_color_white">White</string>
+    <string name="theme_color_white">Zen TV</string>
     <string name="theme_color_custom">Custom</string>
     <string name="custom_theme_title">Your custom gradient</string>
     <string name="custom_theme_subtitle">Choose three colors for your theme. Select a color to edit it.</string>
@@ -2775,7 +2783,7 @@
     <string name="cd_trailer_controls">Trailer controls</string>
     <string name="cd_seek_bar">Seek bar</string>
     <string name="cd_unlink">Unlink</string>
-    <string name="cd_nuvio_logo">NuvioTV</string>
+    <string name="cd_nuvio_logo">Zen TV logo</string>
     <string name="cd_trakt_logo">Trakt Logo</string>
     <string name="cd_trakt_qr">Trakt activation QR</string>
     <string name="cd_imdb">IMDb</string>

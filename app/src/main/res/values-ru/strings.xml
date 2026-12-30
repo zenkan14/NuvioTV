@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Nuvio</string>
+    <string name="app_name">Zen TV</string>
     <string name="type_movie">Фильм</string>
     <string name="type_series">Сериал</string>
     <string name="type_unknown">Неизвестно</string>
@@ -1650,7 +1650,7 @@
     <string name="cd_preview">Предпросмотр</string>
     <string name="cd_test">Тест</string>
     <string name="cd_unlink">Отвязать</string>
-    <string name="cd_nuvio_logo">NuvioTV</string>
+    <string name="cd_nuvio_logo">Zen TV logo</string>
     <string name="cd_trakt_logo">Логотип Trakt</string>
     <string name="cd_trakt_qr">QR-код активации Trakt</string>
     <string name="cd_imdb">IMDb</string>
@@ -1834,7 +1834,7 @@
     <string name="theme_color_emerald">Изумрудный</string>
     <string name="theme_color_amber">Янтарный</string>
     <string name="theme_color_rose">Розовый</string>
-    <string name="theme_color_white">Белый</string>
+    <string name="theme_color_white">Zen TV</string>
     <string name="appearance_amoled_mode">Режим AMOLED</string>
     <string name="appearance_amoled_mode_subtitle">Использовать чисто чёрный фон в приложении</string>
     <string name="appearance_amoled_surfaces_mode">Чисто чёрные поверхности</string>

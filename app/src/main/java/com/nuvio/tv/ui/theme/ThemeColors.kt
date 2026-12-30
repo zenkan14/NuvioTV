@@ -7,6 +7,8 @@ import com.nuvio.tv.domain.model.CustomThemeColors
 data class ThemeColorPalette(
     val secondary: Color,
     val secondaryVariant: Color,
+    val primary: Color = NuvioPrimitives.neutral500,
+    val primaryVariant: Color = NuvioPrimitives.neutral650,
     val onSecondary: Color = NuvioPrimitives.white,
     val onSecondaryVariant: Color = NuvioPrimitives.white,
     val accentGradient: List<Color> = listOf(secondary),
@@ -82,12 +84,14 @@ object ThemeColors {
     )
 
     val White = ThemeColorPalette(
-        secondary = NuvioPrimitives.neutral100,
-        secondaryVariant = NuvioPrimitives.neutral200,
-        onSecondary = NuvioPrimitives.neutral925,
-        onSecondaryVariant = NuvioPrimitives.neutral925,
-        focusRing = NuvioPrimitives.white,
-        focusBackground = Color(0xFF303030),
+        primary = Color(0xFF00BCD4),
+        primaryVariant = Color(0xFF00BCD4),
+        secondary = Color(0xFF0D47A1),
+        secondaryVariant = Color(0xFF0D47A1),
+        onSecondary = NuvioPrimitives.white,
+        onSecondaryVariant = NuvioPrimitives.white,
+        focusRing = Color(0xFF00BCD4),
+        focusBackground = Color(0xFF10243A),
         backgroundCard = NuvioPrimitives.neutral850
     )
 

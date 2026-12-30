@@ -1214,6 +1214,9 @@ private fun IntegrationSettingsContent(
                                     }
                                 )
                             }
+                            item(key = "integration_hub_zina_mac") {
+                                ZinaMacAddressSettingsCard()
+                            }
                         }
                         SettingsVerticalScrollIndicators(state = integrationHubState)
                     }

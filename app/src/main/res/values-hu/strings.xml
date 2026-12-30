@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Nuvio</string>
+    <string name="app_name">Zen TV</string>
     <string name="tv_channel_continue_watching">Nézés folytatása</string>
     <string name="type_movie">Film</string>
     <string name="type_movies">Filmek</string>
@@ -354,7 +354,7 @@
     <string name="theme_color_emerald">Smaragd</string>
     <string name="theme_color_amber">Borostyán</string>
     <string name="theme_color_rose">Rózsa</string>
-    <string name="theme_color_white">Fehér</string>
+    <string name="theme_color_white">Zen TV</string>
     <string name="theme_color_custom">Egyéni</string>
     <string name="custom_theme_title">Saját színátmenet</string>
     <string name="custom_theme_subtitle">Válassz három színt a témádhoz. A szerkesztéshez jelölj ki egyet.</string>
@@ -2754,7 +2754,7 @@
     <string name="cd_trailer_controls">Előzetes vezérlői</string>
     <string name="cd_seek_bar">Lejátszási pozíció csúszkája</string>
     <string name="cd_unlink">Leválasztás</string>
-    <string name="cd_nuvio_logo">NuvioTV</string>
+    <string name="cd_nuvio_logo">Zen TV logo</string>
     <string name="cd_trakt_logo">Trakt logó</string>
     <string name="cd_trakt_qr">Trakt aktivációs QR-kód</string>
     <string name="cd_imdb">IMDb</string>

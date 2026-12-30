@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Nuvio</string>
+    <string name="app_name">Zen TV</string>
     <string name="tv_channel_continue_watching">המשך צפייה</string>
     <string name="type_movie">סרט</string>
     <string name="type_movies">סרטים</string>
@@ -356,7 +356,7 @@
     <string name="theme_color_emerald">אזמרגד</string>
     <string name="theme_color_amber">ענבר</string>
     <string name="theme_color_rose">ורוד שושנה</string>
-    <string name="theme_color_white">לבן</string>
+    <string name="theme_color_white">Zen TV</string>
     <string name="theme_color_custom">מותאם אישית</string>
     <string name="custom_theme_title">מעבר הצבעים המותאם אישית שלך</string>
     <string name="custom_theme_subtitle">יש לבחור שלושה צבעים לערכת הנושא. לחיצה על צבע פותחת אותו לעריכה.</string>
@@ -2746,7 +2746,7 @@
     <string name="cd_trailer_controls">פקדי טריילר</string>
     <string name="cd_seek_bar">סרגל הדילוג</string>
     <string name="cd_unlink">ביטול קישור</string>
-    <string name="cd_nuvio_logo">NuvioTV</string>
+    <string name="cd_nuvio_logo">Zen TV logo</string>
     <string name="cd_trakt_logo">לוגו Trakt</string>
     <string name="cd_trakt_qr">קוד QR להפעלת Trakt</string>
     <string name="cd_imdb">IMDb</string>

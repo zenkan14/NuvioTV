@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Nuvio</string>
+    <string name="app_name">Zen TV</string>
     <string name="tv_channel_continue_watching">Continuer à regarder</string>
     <string name="type_movie">Film</string>
     <string name="type_movies">Films</string>
@@ -355,7 +355,7 @@
     <string name="theme_color_emerald">Émeraude</string>
     <string name="theme_color_amber">Ambre</string>
     <string name="theme_color_rose">Rose</string>
-    <string name="theme_color_white">Blanc</string>
+    <string name="theme_color_white">Zen TV</string>
     <string name="theme_color_custom">Personnalisé</string>
     <string name="custom_theme_title">Votre dégradé personnalisé</string>
     <string name="custom_theme_subtitle">Choisissez trois couleurs pour votre thème. Sélectionnez une couleur pour la modifier.</string>
@@ -2762,7 +2762,7 @@
     <string name="cd_trailer_controls">Commandes de la bande-annonce</string>
     <string name="cd_seek_bar">Barre de progression</string>
     <string name="cd_unlink">Dissocier</string>
-    <string name="cd_nuvio_logo">NuvioTV</string>
+    <string name="cd_nuvio_logo">Zen TV logo</string>
     <string name="cd_trakt_logo">Logo Trakt</string>
     <string name="cd_trakt_qr">Code QR d’activation Trakt</string>
     <string name="cd_imdb">IMDb</string>

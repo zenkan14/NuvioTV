@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Nuvio</string>
+    <string name="app_name">Zen TV</string>
     <string name="tv_channel_continue_watching">Vazhdo shikimin</string>
     <string name="type_movie">Film</string>
     <string name="type_movies">Filma</string>
@@ -323,7 +323,7 @@
     <string name="theme_color_emerald">Smerald</string>
     <string name="theme_color_amber">Qelibar</string>
     <string name="theme_color_rose">Rozë</string>
-    <string name="theme_color_white">E bardhë</string>
+    <string name="theme_color_white">Zen TV</string>
     <string name="appearance_amoled_mode">Modaliteti AMOLED</string>
     <string name="appearance_amoled_mode_subtitle">Përdor të zezë të pastër për sfondet e aplikacionit</string>
     <string name="appearance_amoled_surfaces_mode">Sipërfaqe të zeza të pastra</string>
@@ -2129,7 +2129,7 @@
     <string name="cd_preview">Pamje paraprake</string>
     <string name="cd_test">Testo</string>
     <string name="cd_unlink">Shkëput</string>
-    <string name="cd_nuvio_logo">NuvioTV</string>
+    <string name="cd_nuvio_logo">Zen TV logo</string>
     <string name="cd_trakt_logo">Logoja e Trakt</string>
     <string name="cd_trakt_qr">QR-ja e aktivizimit Trakt</string>
     <string name="cd_imdb">IMDb</string>

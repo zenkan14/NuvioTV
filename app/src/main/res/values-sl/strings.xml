@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Nuvio</string>
+    <string name="app_name">Zen TV</string>
     <string name="tv_channel_continue_watching">Nadaljuj z ogledom</string>
     <string name="type_movie">Film</string>
     <string name="type_movies">Filmi</string>
@@ -361,7 +361,7 @@
     <string name="theme_color_emerald">Smaragdna</string>
     <string name="theme_color_amber">Jantarna</string>
     <string name="theme_color_rose">Rožnata</string>
-    <string name="theme_color_white">Bela</string>
+    <string name="theme_color_white">Zen TV</string>
     <string name="theme_color_custom">Po meri</string>
     <string name="custom_theme_title">Vaš preliv po meri</string>
     <string name="custom_theme_subtitle">Izberite tri barve za svojo temo. Izberite barvo, da jo uredite.</string>
@@ -2759,7 +2759,7 @@
     <string name="cd_trailer_controls">Kontrole napovednika</string>
     <string name="cd_seek_bar">Vrstica za premikanje</string>
     <string name="cd_unlink">Odstrani povezavo</string>
-    <string name="cd_nuvio_logo">NuvioTV</string>
+    <string name="cd_nuvio_logo">Zen TV logo</string>
     <string name="cd_trakt_logo">Logotip Trakt</string>
     <string name="cd_trakt_qr">QR za aktivacijo Trakt</string>
     <string name="cd_imdb">IMDb</string>

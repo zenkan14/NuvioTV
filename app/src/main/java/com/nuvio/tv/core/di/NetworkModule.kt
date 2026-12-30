@@ -20,6 +20,7 @@ import com.nuvio.tv.data.remote.api.RealDebridApi
 import com.nuvio.tv.data.remote.api.SeriesGraphApi
 import com.nuvio.tv.data.remote.api.TmdbApi
 import com.nuvio.tv.data.remote.api.TorboxApi
+import com.nuvio.tv.data.zina.ZinaAuthApi
 import com.nuvio.tv.data.remote.dto.AddonBehaviorHintsAdapterFactory
 import com.nuvio.tv.data.simkl.OkHttpSimklEngine
 import com.nuvio.tv.data.simkl.SimklApiClient
@@ -133,6 +134,15 @@ object NetworkModule {
                         else HttpLoggingInterceptor.Level.NONE
             })
             .build()
+    }
+
+    @Provides
+    @Singleton
+    @Named("zina")
+    fun provideZinaOkHttpClient(okHttpClient: OkHttpClient): OkHttpClient {
+        val builder = okHttpClient.newBuilder().cache(null)
+        builder.interceptors().removeAll { it is HttpLoggingInterceptor }
+        return builder.build()
     }
 
     /**
@@ -310,6 +320,24 @@ object NetworkModule {
             .client(okHttpClient)
             .addConverterFactory(MoshiConverterFactory.create(moshi))
             .build()
+
+    @Provides
+    @Singleton
+    @Named("zina")
+    fun provideZinaRetrofit(
+        @Named("zina") okHttpClient: OkHttpClient,
+        moshi: Moshi
+    ): Retrofit =
+        Retrofit.Builder()
+            .baseUrl("https://login.zina.tv/api/v4/")
+            .client(okHttpClient)
+            .addConverterFactory(MoshiConverterFactory.create(moshi))
+            .build()
+
+    @Provides
+    @Singleton
+    fun provideZinaAuthApi(@Named("zina") retrofit: Retrofit): ZinaAuthApi =
+        retrofit.create(ZinaAuthApi::class.java)
 
     @Provides
     @Singleton
