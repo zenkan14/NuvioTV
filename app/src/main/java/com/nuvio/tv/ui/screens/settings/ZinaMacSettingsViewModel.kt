@@ -33,7 +33,7 @@ class ZinaMacSettingsViewModel @Inject constructor(
     private val preferences: ZinaDevicePreferences
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ZinaMacSettingsUiState())
-    val uiState = _uiState.asStateFlow()
+    internal val uiState = _uiState.asStateFlow()
 
     init {
         viewModelScope.launch {
