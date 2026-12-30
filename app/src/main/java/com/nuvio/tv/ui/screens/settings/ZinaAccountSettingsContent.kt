@@ -67,14 +67,15 @@ internal fun ZinaAccountSettingsContent(
                 fontWeight = FontWeight.Medium
             )
         }
+        val responseCode = state.responseCode
         when {
-            state.responseSuccessful && state.responseCode != null -> Text(
-                text = stringResource(R.string.zen_account_connect_success, state.responseCode),
+            state.responseSuccessful && responseCode != null -> Text(
+                text = stringResource(R.string.zen_account_connect_success, responseCode),
                 style = MaterialTheme.typography.bodySmall,
                 color = NuvioTheme.colors.Success
             )
-            state.responseCode != null -> Text(
-                text = stringResource(R.string.zen_account_connect_http_error, state.responseCode),
+            responseCode != null -> Text(
+                text = stringResource(R.string.zen_account_connect_http_error, responseCode),
                 style = MaterialTheme.typography.bodySmall,
                 color = NuvioTheme.colors.Error
             )
