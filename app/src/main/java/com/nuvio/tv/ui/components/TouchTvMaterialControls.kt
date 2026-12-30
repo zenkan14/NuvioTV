@@ -252,7 +252,7 @@ private fun Modifier.touchAction(
     if (enabled) {
         detectTapGestures(
             onTap = { onClick() },
-            onLongPress = onLongClick
+            onLongPress = onLongClick?.let { callback -> { _ -> callback() } }
         )
     }
 }
