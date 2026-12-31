@@ -120,7 +120,8 @@ class ZinaContentParserTest {
             """
                 [
                   {"name":"Movie","url":"encrypted-stream-link"},
-                  {"name":"Drama","link":"encrypted-page-link"}
+                  {"name":"Drama","link":"encrypted-page-link"},
+                  {"name":"Episode 2","episode":2,"link":"encrypted-episode-link"}
                 ]
             """.trimIndent(),
             moshi,
@@ -132,14 +133,18 @@ class ZinaContentParserTest {
             when (link) {
                 "encrypted-stream-link" -> "https://cdn.example/movie.mp4"
                 "encrypted-page-link" -> "http://catalog.example/get-download-link/v6/series"
+                "encrypted-episode-link" -> "http://cdn.example/content/episode-2.m3u8"
                 else -> null
             }
         }
 
         assertEquals("https://cdn.example/movie.mp4", resolved[0].streamUrl)
         assertEquals("http://catalog.example/get-download-link/v6/series", resolved[1].nextPageUrl)
+        assertEquals("http://cdn.example/content/episode-2.m3u8", resolved[2].streamUrl)
+        assertEquals(2, resolved[2].episodeNumber)
         assertNull(resolved[0].unresolvedLink)
         assertNull(resolved[1].unresolvedLink)
+        assertNull(resolved[2].unresolvedLink)
     }
 
     @Test

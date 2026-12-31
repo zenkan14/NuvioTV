@@ -250,17 +250,21 @@ internal object ZinaContentParser {
             "series_url", "seriesUrl", "episode_url", "episodeUrl",
             "url", "stream", "file", "source"
         )
+        val hasEpisodeMetadata = listOf("episode", "episode_number", "episodeNumber", "episode_id")
+            .any(map::containsKey)
         for (key in urlKeys) {
             val raw = map.firstString(key) ?: continue
             val normalized = normalizePlayableUrl(raw)
-            if (normalized != null && !isContentListUrl(normalized)) {
+            val isPlaybackLink = key in playbackKeys ||
+                (hasEpisodeMetadata && key in setOf("link", "download", "download_url"))
+            if (normalized != null && (isPlaybackLink || !isContentListUrl(normalized))) {
                 streamUrl = normalized
                 break
             }
             if (nextPageUrl == null && isHttpUrl(raw)) nextPageUrl = raw
             if (unresolvedLink == null && !isHttpUrl(raw)) {
                 unresolvedLink = raw
-                unresolvedLinkIsPlayback = key in playbackKeys
+                unresolvedLinkIsPlayback = isPlaybackLink
             }
         }
         if (streamUrl == null) {
