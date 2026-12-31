@@ -55,6 +55,13 @@ class ZinaAuthApiTest {
             assertEquals("login", requestUrl.queryParameter("target"))
             assertEquals("aabbccddeeff", requestUrl.queryParameter("device_id"))
             assertEquals("fixture-key", requestUrl.queryParameter("key"))
+            assertEquals(
+                setOf(
+                    "app", "ac", "mc", "mac_address", "x-user-id", "x-platform",
+                    "model", "version", "device", "api", "hash", "target", "device_id", "key"
+                ),
+                requestUrl.queryParameterNames()
+            )
             assertEquals("fixture-agent", request.getHeader("User-Agent"))
             assertEquals("gzip", request.getHeader("Accept-Encoding"))
             assertEquals(ZINA_CACHE_CONTROL, request.getHeader("Cache-Control"))

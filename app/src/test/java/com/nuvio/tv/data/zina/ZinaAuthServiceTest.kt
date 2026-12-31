@@ -16,7 +16,7 @@ class ZinaAuthServiceTest {
     }
 
     @Test
-    fun loginQueryUsesTheResolvedMacForEveryDeviceParameter() {
+    fun loginQueryIncludesMcAndMacAddressForTheResolvedDevice() {
         val parameters = zinaLoginParameters(
             parameters = mapOf(
                 "device_id" to "wrong-device",
