@@ -181,7 +181,10 @@ class ZinaContentParserTest {
             listOf(0xfb.toByte(), 0xff.toByte()),
             ZinaTokenDecoder.decodeTokenBytes("._8-")?.toList()
         )
-        assertEquals(bytes.toList(), ZinaTokenDecoder.decodeCustomBase64("._8-")?.toList())
+        assertEquals(
+            listOf(0xfb.toByte(), 0xff.toByte()),
+            ZinaTokenDecoder.decodeCustomBase64("._8-")?.toList()
+        )
     }
 
     @Test
