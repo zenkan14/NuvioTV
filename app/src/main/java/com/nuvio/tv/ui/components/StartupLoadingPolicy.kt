@@ -13,7 +13,7 @@ enum class StartupDestination {
 fun startupDestinationForRoute(route: String?): StartupDestination = when (route) {
     null -> StartupDestination.Loading
     Screen.ExperienceModeSelection.route, Screen.LayoutSelection.route -> StartupDestination.Setup
-    Screen.Home.route, Screen.LiveTv.route -> StartupDestination.Home
+    Screen.Home.route -> StartupDestination.Home
     else -> StartupDestination.Content
 }
 

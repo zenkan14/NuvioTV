@@ -38,7 +38,13 @@ class StartupLoadingPolicyTest {
 
     @Test
     fun `direct launches do not wait for home`() {
-        listOf(Screen.Detail.route, Screen.Stream.route, Screen.Player.route, Screen.Settings.route).forEach { route ->
+        listOf(
+            Screen.LiveTv.route,
+            Screen.Detail.route,
+            Screen.Stream.route,
+            Screen.Player.route,
+            Screen.Settings.route
+        ).forEach { route ->
             assertEquals(StartupDestination.Content, startupDestinationForRoute(route))
             assertFalse(show(startupDestinationForRoute(route)))
         }
