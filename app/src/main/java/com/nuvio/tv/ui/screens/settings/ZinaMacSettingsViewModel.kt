@@ -10,6 +10,7 @@ import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -23,7 +24,9 @@ internal enum class ZinaMacFeedback {
 
 internal data class ZinaMacSettingsUiState(
     val savedMacAddress: String = MacAddress.FALLBACK,
-    val draft: String = MacAddress.FALLBACK,
+    val draft: String = "",
+    val savedMacAddresses: List<String> = emptyList(),
+    val selectedMacAddress: String = MacAddress.FALLBACK,
     val isSaving: Boolean = false,
     val feedback: ZinaMacFeedback = ZinaMacFeedback.NONE
 )
@@ -37,12 +40,23 @@ class ZinaMacSettingsViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            preferences.resolvedMacAddress.collect { resolvedMacAddress ->
+            combine(preferences.savedMacAddresses, preferences.resolvedMacAddress) { addresses, selected ->
+                addresses to selected
+            }.collect { (addresses, selectedAddress) ->
                 _uiState.update { state ->
                     if (state.draft == state.savedMacAddress) {
-                        state.copy(savedMacAddress = resolvedMacAddress, draft = resolvedMacAddress)
+                        state.copy(
+                            savedMacAddress = selectedAddress,
+                            draft = selectedAddress,
+                            savedMacAddresses = addresses,
+                            selectedMacAddress = selectedAddress
+                        )
                     } else {
-                        state.copy(savedMacAddress = resolvedMacAddress)
+                        state.copy(
+                            savedMacAddress = selectedAddress,
+                            savedMacAddresses = addresses,
+                            selectedMacAddress = selectedAddress
+                        )
                     }
                 }
             }
@@ -72,12 +86,48 @@ class ZinaMacSettingsViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         savedMacAddress = normalized,
-                        draft = normalized,
+                        draft = "",
                         isSaving = false,
                         feedback = ZinaMacFeedback.SAVED
                     )
                 }
             } catch (_: IOException) {
+                _uiState.update {
+                    it.copy(isSaving = false, feedback = ZinaMacFeedback.FAILED)
+                }
+            }
+        }
+    }
+
+    fun select(address: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, feedback = ZinaMacFeedback.NONE) }
+            try {
+                preferences.selectMacAddress(address)
+                _uiState.update { it.copy(isSaving = false) }
+            } catch (_: IOException) {
+                _uiState.update {
+                    it.copy(isSaving = false, feedback = ZinaMacFeedback.FAILED)
+                }
+            } catch (_: IllegalArgumentException) {
+                _uiState.update {
+                    it.copy(isSaving = false, feedback = ZinaMacFeedback.FAILED)
+                }
+            }
+        }
+    }
+
+    fun remove(address: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, feedback = ZinaMacFeedback.NONE) }
+            try {
+                preferences.removeMacAddress(address)
+                _uiState.update { it.copy(isSaving = false) }
+            } catch (_: IOException) {
+                _uiState.update {
+                    it.copy(isSaving = false, feedback = ZinaMacFeedback.FAILED)
+                }
+            } catch (_: IllegalArgumentException) {
                 _uiState.update {
                     it.copy(isSaving = false, feedback = ZinaMacFeedback.FAILED)
                 }

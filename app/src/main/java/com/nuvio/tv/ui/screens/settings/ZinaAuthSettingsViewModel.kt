@@ -2,7 +2,10 @@ package com.nuvio.tv.ui.screens.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nuvio.tv.data.zina.ZinaAccountDetails
+import com.nuvio.tv.data.zina.ZinaAccountDetailsParser
 import com.nuvio.tv.data.zina.ZinaAuthService
+import com.squareup.moshi.Moshi
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.IOException
 import javax.inject.Inject
@@ -15,12 +18,15 @@ internal data class ZinaAuthUiState(
     val isConnecting: Boolean = false,
     val responseSuccessful: Boolean = false,
     val responseCode: Int? = null,
+    val serverMessage: String? = null,
+    val accountDetails: ZinaAccountDetails? = null,
     val failed: Boolean = false
 )
 
 @HiltViewModel
 class ZinaAuthSettingsViewModel @Inject constructor(
-    private val zinaAuthService: ZinaAuthService
+    private val zinaAuthService: ZinaAuthService,
+    private val moshi: Moshi
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ZinaAuthUiState())
     internal val uiState = _uiState.asStateFlow()
@@ -28,17 +34,33 @@ class ZinaAuthSettingsViewModel @Inject constructor(
     fun sendAuthenticationRequest() {
         if (_uiState.value.isConnecting) return
         viewModelScope.launch {
-            _uiState.update { it.copy(isConnecting = true, responseSuccessful = false, responseCode = null, failed = false) }
+            _uiState.update {
+                it.copy(
+                    isConnecting = true,
+                    responseSuccessful = false,
+                    responseCode = null,
+                    serverMessage = null,
+                    accountDetails = null,
+                    failed = false
+                )
+            }
             try {
                 val response = zinaAuthService.login()
-                response.body()?.close()
-                response.errorBody()?.close()
+                val responseBody = if (response.isSuccessful) {
+                    response.body()?.string()
+                } else {
+                    response.errorBody()?.string()
+                }
+                val accountDetails = ZinaAccountDetailsParser.parse(responseBody, moshi)
+                val authenticated = response.isSuccessful && accountDetails?.isAuthenticated == true
                 _uiState.update {
                     it.copy(
                         isConnecting = false,
-                        responseSuccessful = response.isSuccessful,
+                        responseSuccessful = authenticated,
                         responseCode = response.code(),
-                        failed = !response.isSuccessful
+                        serverMessage = accountDetails?.message,
+                        accountDetails = accountDetails,
+                        failed = !authenticated
                     )
                 }
             } catch (_: IOException) {

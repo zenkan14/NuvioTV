@@ -27,6 +27,8 @@ cd NuvioTV
 
 Nuvio TV is built with Kotlin, Jetpack Compose, TV Material 3, and Media3. Development requires Android Studio, a JDK, and the Android SDK.
 
+For Zina-enabled builds, provide `ZINA_API_HASH`, `ZINA_API_KEY`, and `ZINA_APP_AUTH_TOKEN` as environment variables or in the untracked `local.dev.properties` file. Keep these credentials out of source control; builds without them omit the corresponding authentication fields.
+
 ## License
 
 [GNU General Public License v3.0](./LICENSE)

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -74,6 +75,56 @@ internal fun ZinaMacAddressSettingsCard(
             color = NuvioTheme.colors.TextTertiary
         )
         Text(
+            text = stringResource(R.string.zina_mac_addresses_title),
+            style = MaterialTheme.typography.labelMedium,
+            color = NuvioTheme.colors.TextSecondary
+        )
+        if (state.savedMacAddresses.isEmpty()) {
+            Text(
+                text = stringResource(R.string.zina_mac_address_none_saved),
+                style = MaterialTheme.typography.bodySmall,
+                color = NuvioTheme.colors.TextTertiary
+            )
+        }
+        state.savedMacAddresses.forEach { address ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = MacAddress.display(address),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (address == state.selectedMacAddress) {
+                        NuvioTheme.colors.Primary
+                    } else {
+                        NuvioTheme.colors.TextPrimary
+                    }
+                )
+                Button(
+                    onClick = { viewModel.select(address) },
+                    enabled = !state.isSaving && address != state.selectedMacAddress
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (address == state.selectedMacAddress) {
+                                R.string.zina_mac_address_active
+                            } else {
+                                R.string.zina_mac_address_use
+                            }
+                        )
+                    )
+                }
+                Button(
+                    onClick = { viewModel.remove(address) },
+                    enabled = !state.isSaving && state.savedMacAddresses.size > 1
+                ) {
+                    Text(text = stringResource(R.string.zina_mac_address_remove))
+                }
+            }
+        }
+        Text(
             text = fieldLabel,
             style = MaterialTheme.typography.labelMedium,
             color = NuvioTheme.colors.TextSecondary
@@ -134,7 +185,7 @@ internal fun ZinaMacAddressSettingsCard(
             ) {
                 Text(
                     text = stringResource(
-                        if (state.isSaving) R.string.action_saving else R.string.action_save
+                        if (state.isSaving) R.string.action_saving else R.string.zina_mac_address_add
                     )
                 )
             }

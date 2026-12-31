@@ -104,6 +104,12 @@ val sentryOrg = providers.environmentVariable("SENTRY_ORG").orNull?.trim()?.take
 val sentryProject = providers.environmentVariable("SENTRY_PROJECT").orNull?.trim()?.takeIf { it.isNotBlank() }
     ?: resolveProperty(devProperties, localProperties, "SENTRY_PROJECT").takeIf { it.isNotBlank() }
 val sentryMappingUploadEnabled = sentryAuthToken != null && sentryOrg != null && sentryProject != null
+val zinaApiHash = providers.environmentVariable("ZINA_API_HASH").orNull?.trim()?.takeIf { it.isNotBlank() }
+    ?: resolveProperty(devProperties, localProperties, "ZINA_API_HASH")
+val zinaApiKey = providers.environmentVariable("ZINA_API_KEY").orNull?.trim()?.takeIf { it.isNotBlank() }
+    ?: resolveProperty(devProperties, localProperties, "ZINA_API_KEY")
+val zinaAppAuthToken = providers.environmentVariable("ZINA_APP_AUTH_TOKEN").orNull?.trim()?.takeIf { it.isNotBlank() }
+    ?: resolveProperty(devProperties, localProperties, "ZINA_APP_AUTH_TOKEN")
 
 fun env(name: String): String? = providers.environmentVariable(name).orNull
 
@@ -178,6 +184,9 @@ android {
         buildConfigField("String", "PREMIUMIZE_CLIENT_ID", "\"${localProperties.getProperty("PREMIUMIZE_CLIENT_ID", "")}\"")
         buildConfigField("String", "SPONSOR_NAMES", buildConfigString(sponsorNames))
         buildConfigField("String", "SENTRY_DSN", buildConfigString(sentryDsn))
+        buildConfigField("String", "ZINA_API_HASH", buildConfigString(zinaApiHash))
+        buildConfigField("String", "ZINA_API_KEY", buildConfigString(zinaApiKey))
+        buildConfigField("String", "ZINA_APP_AUTH_TOKEN", buildConfigString(zinaAppAuthToken))
 
         // In-app updater (GitHub Releases)
         buildConfigField("String", "GITHUB_OWNER", "\"NuvioMedia\"")

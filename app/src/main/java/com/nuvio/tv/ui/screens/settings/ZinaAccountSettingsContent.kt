@@ -69,13 +69,15 @@ internal fun ZinaAccountSettingsContent(
         }
         val responseCode = state.responseCode
         when {
-            state.responseSuccessful && responseCode != null -> Text(
-                text = stringResource(R.string.zen_account_connect_success, responseCode),
+            state.responseSuccessful -> Text(
+                text = state.serverMessage?.takeIf(String::isNotBlank)
+                    ?: stringResource(R.string.zen_account_connect_success),
                 style = MaterialTheme.typography.bodySmall,
                 color = NuvioTheme.colors.Success
             )
             responseCode != null -> Text(
-                text = stringResource(R.string.zen_account_connect_http_error, responseCode),
+                text = state.serverMessage?.takeIf(String::isNotBlank)
+                    ?: stringResource(R.string.zen_account_connect_http_error, responseCode),
                 style = MaterialTheme.typography.bodySmall,
                 color = NuvioTheme.colors.Error
             )
@@ -84,6 +86,41 @@ internal fun ZinaAccountSettingsContent(
                 style = MaterialTheme.typography.bodySmall,
                 color = NuvioTheme.colors.Error
             )
+        }
+        if (state.responseSuccessful) {
+            val accountDetails = state.accountDetails
+            if (accountDetails == null) {
+                Text(
+                    text = stringResource(R.string.zen_account_details_unavailable),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NuvioTheme.colors.TextTertiary
+                )
+            } else {
+                Text(
+                    text = stringResource(
+                        R.string.zen_account_active_code,
+                        accountDetails.activeCode ?: stringResource(R.string.zen_account_detail_missing)
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NuvioTheme.colors.TextPrimary
+                )
+                Text(
+                    text = stringResource(
+                        R.string.zen_account_start_date,
+                        accountDetails.startDate ?: stringResource(R.string.zen_account_detail_missing)
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NuvioTheme.colors.TextPrimary
+                )
+                Text(
+                    text = stringResource(
+                        R.string.zen_account_expire_date,
+                        accountDetails.expireDate ?: stringResource(R.string.zen_account_detail_missing)
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = NuvioTheme.colors.TextPrimary
+                )
+            }
         }
     }
 }

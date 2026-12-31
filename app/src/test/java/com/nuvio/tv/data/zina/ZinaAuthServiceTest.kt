@@ -6,10 +6,12 @@ import org.junit.Test
 
 class ZinaAuthServiceTest {
     @Test
-    fun customMacIsNormalizedAndRequiresSixColonSeparatedOctets() {
-        assertEquals("AA:BB:CC:DD:EE:FF", MacAddress.normalize(" aa:bb:cc:dd:ee:ff "))
-        assertNull(MacAddress.normalize("AA-BB-CC-DD-EE-FF"))
+    fun customMacAcceptsCompactOrColonSeparatedSixOctets() {
+        assertEquals("aabbccddeeff", MacAddress.normalize(" aa:bb:cc:dd:ee:ff "))
+        assertEquals("aabbccddeeff", MacAddress.normalize("AABBCCDDEEFF"))
+        assertEquals("aabbccddeeff", MacAddress.normalize("aa-bb-cc-dd-ee-ff"))
         assertNull(MacAddress.normalize("AA:BB:CC:DD:EE"))
+        assertNull(MacAddress.normalize("GG:BB:CC:DD:EE:FF"))
     }
 
     @Test
@@ -25,13 +27,45 @@ class ZinaAuthServiceTest {
         )
 
         assertEquals("login", parameters["target"])
-        assertEquals("AA:BB:CC:DD:EE:FF", parameters["device_id"])
+        assertEquals("aabbccddeeff", parameters["device_id"])
         assertEquals(parameters["device_id"], parameters["mc"])
         assertEquals("example", parameters["account"])
+        assertEquals(ZINA_PLATFORM, parameters["app"])
     }
 
     @Test
     fun unsetMacHasAValidFallback() {
-        assertEquals(MacAddress.FALLBACK, MacAddress.normalize(MacAddress.FALLBACK))
+        assertEquals("020000000000", MacAddress.normalize(MacAddress.FALLBACK))
+    }
+
+    @Test
+    fun savedMacAddressesPreserveOrderAndMigrateTheLegacyAddress() {
+        assertEquals(
+            listOf("aabbccddeeff", "112233445566"),
+            MacAddress.savedAddresses(
+                serialized = "aa:bb:cc:dd:ee:ff\n11:22:33:44:55:66\naa:bb:cc:dd:ee:ff",
+                legacyAddress = "00:00:00:00:00:01"
+            )
+        )
+        assertEquals(
+            listOf("aabbccddeeff"),
+            MacAddress.savedAddresses(serialized = null, legacyAddress = "aa:bb:cc:dd:ee:ff")
+        )
+        assertEquals(emptyList<String>(), MacAddress.savedAddresses(serialized = null, legacyAddress = null))
+        assertEquals(MacAddress.FALLBACK, MacAddress.resolveSavedAddress(emptyList(), null))
+    }
+
+    @Test
+    fun selectedMacMustBeInTheSavedList() {
+        val addresses = listOf("aabbccddeeff", "112233445566")
+
+        assertEquals(
+            "112233445566",
+            MacAddress.resolveSavedAddress(addresses, "112233445566")
+        )
+        assertEquals(
+            "aabbccddeeff",
+            MacAddress.resolveSavedAddress(addresses, "00:00:00:00:00:01")
+        )
     }
 }
