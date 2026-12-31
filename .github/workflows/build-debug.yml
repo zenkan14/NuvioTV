@@ -47,7 +47,7 @@ jobs:
 
       - name: Build Full debug APK
         id: build_apk
-        run: ./gradlew -PprCi=true -PtargetAbi=arm64-v8a :app:assembleFullDebug --stacktrace
+        run: ./gradlew -PprCi=true -PtargetAbi=arm64-v8a -PminifyDebug=true :app:assembleFullDebug --stacktrace
 
       - name: Run Full debug unit tests
         run: ./gradlew -PprCi=true :app:testFullDebugUnitTest --stacktrace

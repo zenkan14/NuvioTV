@@ -125,6 +125,7 @@ fun truthy(value: String?): Boolean {
 
 val buildingAppBundle = gradle.startParameter.taskNames.any { it.contains("bundle", ignoreCase = true) }
 val prCi = providers.gradleProperty("prCi").orNull.toBoolean()
+val minifyDebug = parseBooleanProperty(providers.gradleProperty("minifyDebug").orNull)
 val supportedAbis = listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
 val targetAbi = providers.gradleProperty("targetAbi").orNull?.trim()?.takeIf(String::isNotBlank)
 require(targetAbi == null || targetAbi in supportedAbis) {
@@ -248,7 +249,12 @@ android {
         debug {
             signingConfig = signingConfigs.getByName(if (prCi) "debug" else "release")
             isDebuggable = parseBooleanProperty(providers.gradleProperty("debuggable").orNull)
-            isMinifyEnabled = false
+            isMinifyEnabled = minifyDebug
+            isShrinkResources = minifyDebug
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
 
             buildConfigField("boolean", "IS_DEBUG_BUILD", "true")
             buildConfigField("String", "SENTRY_ENVIRONMENT", buildConfigString("debug"))

@@ -27,7 +27,7 @@ cd NuvioTV
 
 Nuvio TV is built with Kotlin, Jetpack Compose, TV Material 3, and Media3. Development requires Android Studio, a JDK, and the Android SDK.
 
-For Zina-enabled builds, provide `ZINA_API_HASH`, `ZINA_API_KEY`, and `ZINA_APP_AUTH_TOKEN` as environment variables or in the untracked `local.dev.properties` file. Keep these credentials out of source control; builds without them omit the corresponding authentication fields. Optional local token decryption can be enabled with `ZINA_TOKEN_AES_KEY` and `ZINA_TOKEN_AES_IV` (hex or Base64); without both, tokenized content links are fetched directly. The GitHub Full Debug artifact is arm64-v8a-only so it does not bundle native libraries for unrelated CPU architectures.
+For Zina-enabled builds, provide `ZINA_API_HASH`, `ZINA_API_KEY`, and `ZINA_APP_AUTH_TOKEN` as environment variables or in the untracked `local.dev.properties` file. Keep these credentials out of source control; builds without them omit the corresponding authentication fields. Optional local token decryption can be enabled with `ZINA_TOKEN_AES_KEY` and `ZINA_TOKEN_AES_IV` (hex or Base64); without both, tokenized content links are fetched directly. The GitHub Full Debug artifact is arm64-v8a-only and uses code/resource shrinking to avoid bundling other ABIs and unused code.
 
 ## License
 
