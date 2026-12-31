@@ -276,7 +276,6 @@ internal object ZinaContentParser {
                     ?.setQueryParameter("prefix", prefix)
                     ?.build()
                     ?.toString()
-                    ?.let(::normalizePlayableUrl)
                     ?.let { streamUrl = it }
             }
         }

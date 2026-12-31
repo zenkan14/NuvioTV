@@ -128,7 +128,7 @@ class ZinaContentParserTest {
             "Movies"
         )
 
-        assertEquals(2, entries.size)
+        assertEquals(3, entries.size)
         val resolved = ZinaContentParser.resolveLinks(entries) { link ->
             when (link) {
                 "encrypted-stream-link" -> "https://cdn.example/movie.mp4"
