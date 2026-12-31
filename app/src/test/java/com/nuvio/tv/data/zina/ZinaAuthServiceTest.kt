@@ -16,11 +16,13 @@ class ZinaAuthServiceTest {
     }
 
     @Test
-    fun loginQueryUsesTheSameResolvedMacForBothDeviceParameters() {
+    fun loginQueryUsesTheResolvedMacForEveryDeviceParameter() {
         val parameters = zinaLoginParameters(
             parameters = mapOf(
                 "device_id" to "wrong-device",
                 "mc" to "wrong-mac",
+                "mac_address" to "wrong-address",
+                "x-user-id" to "wrong-user",
                 "target" to "qr",
                 "account" to "example"
             ),
@@ -30,11 +32,13 @@ class ZinaAuthServiceTest {
         assertEquals("login", parameters["target"])
         assertEquals("aabbccddeeff", parameters["device_id"])
         assertEquals(parameters["device_id"], parameters["mc"])
+        assertEquals(parameters["device_id"], parameters["mac_address"])
+        assertEquals(parameters["device_id"], parameters["x-user-id"])
         assertEquals("example", parameters["account"])
         assertEquals(ZINA_PLATFORM, parameters["app"])
         assertEquals(ZINA_PLATFORM, parameters["model"])
         assertEquals(ZINA_PLATFORM, parameters["x-platform"])
-        assertEquals("1.0.2", parameters["version"])
+        assertEquals("3.8.6", parameters["version"])
     }
 
     @Test
@@ -44,7 +48,9 @@ class ZinaAuthServiceTest {
                 "app" to "wrong-app",
                 "model" to "wrong-model",
                 "version" to "9.9.9",
-                "x-platform" to "wrong-platform"
+                "x-platform" to "wrong-platform",
+                "mac_address" to "wrong-address",
+                "x-user-id" to "wrong-user"
             ),
             resolvedMacAddress = "aabbccddeeff"
         )
@@ -52,7 +58,19 @@ class ZinaAuthServiceTest {
         assertEquals(ZINA_PLATFORM, parameters["app"])
         assertEquals(ZINA_PLATFORM, parameters["model"])
         assertEquals(ZINA_PLATFORM, parameters["x-platform"])
-        assertEquals("1.0.2", parameters["version"])
+        assertEquals("3.8.6", parameters["version"])
+        assertEquals("aabbccddeeff", parameters["mac_address"])
+        assertEquals("aabbccddeeff", parameters["x-user-id"])
+    }
+
+    @Test
+    fun loginHeadersMatchTheCapturedCacheAndPlatformHeaders() {
+        val headers = zinaRequestHeaders("aa:bb:cc:dd:ee:ff")
+
+        assertEquals("no-cache, no-store, max-age=0", headers["Cache-Control"])
+        assertEquals("no-cache", headers["Pragma"])
+        assertEquals(ZINA_PLATFORM, headers["x-platform"])
+        assertEquals("aabbccddeeff", headers["x-user-id"])
     }
 
     @Test
@@ -61,9 +79,9 @@ class ZinaAuthServiceTest {
     }
 
     @Test
-    fun usesTheLoginZinaApiHost() {
-        assertEquals("http://login.zina.tv/api/v4/", ZINA_API_BASE_URL)
-        assertEquals("login.zina.tv", ZINA_LOGIN_HOST)
+    fun usesTheOriginalZinaApiHost() {
+        assertEquals("http://online.zina.tv/api/v4/", ZINA_API_BASE_URL)
+        assertEquals("online.zina.tv", ZINA_LOGIN_HOST)
     }
 
     @Test

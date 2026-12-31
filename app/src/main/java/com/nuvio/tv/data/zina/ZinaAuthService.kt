@@ -46,6 +46,8 @@ class ZinaAuthService @Inject constructor(
             ),
             userAgent = headers.getValue("User-Agent"),
             acceptEncoding = ZINA_ACCEPT_ENCODING,
+            cacheControl = headers.getValue("Cache-Control"),
+            pragma = headers.getValue("Pragma"),
             host = ZINA_LOGIN_HOST,
             connection = ZINA_CONNECTION,
             userId = normalizedMac,
@@ -93,16 +95,20 @@ internal data class ZinaFetchedResponse(
 )
 
 internal const val ZINA_PLATFORM = "android_live_tv_v4"
-internal const val ZINA_API_BASE_URL = "http://login.zina.tv/api/v4/"
-internal const val ZINA_LOGIN_HOST = "login.zina.tv"
+internal const val ZINA_API_BASE_URL = "http://online.zina.tv/api/v4/"
+internal const val ZINA_LOGIN_HOST = "online.zina.tv"
 internal const val ZINA_CONNECTION = "Keep-Alive"
 internal const val ZINA_ACCEPT_ENCODING = "gzip"
+internal const val ZINA_CACHE_CONTROL = "no-cache, no-store, max-age=0"
+internal const val ZINA_PRAGMA = "no-cache"
 
 internal fun zinaRequestHeaders(macAddress: String): Map<String, String> {
     val normalizedMac = MacAddress.normalize(macAddress)
         ?: throw IllegalArgumentException("MAC address must contain exactly six hexadecimal octets.")
     return buildMap {
         put("User-Agent", zinaUserAgent())
+        put("Cache-Control", ZINA_CACHE_CONTROL)
+        put("Pragma", ZINA_PRAGMA)
         put("x-platform", ZINA_PLATFORM)
         put("x-user-id", normalizedMac)
         BuildConfig.ZINA_APP_AUTH_TOKEN.takeIf(String::isNotBlank)?.let {
@@ -149,7 +155,7 @@ internal fun zinaLoginParameters(
         "app" to ZINA_PLATFORM,
         "ac" to "0000000000",
         "model" to ZINA_PLATFORM,
-        "version" to "1.0.2",
+        "version" to "3.8.6",
         "device" to deviceModel.ifBlank { "Android" },
         "api" to apiLevel,
         "x-platform" to ZINA_PLATFORM
@@ -162,6 +168,8 @@ internal fun zinaLoginParameters(
     result["target"] = "login"
     result["device_id"] = macAddress
     result["mc"] = macAddress
+    result["mac_address"] = macAddress
+    result["x-user-id"] = macAddress
     return result
 }
 
@@ -174,5 +182,7 @@ private val RESERVED_LOGIN_PARAMETERS = setOf(
     "x-platform",
     "target",
     "device_id",
-    "mc"
+    "mc",
+    "mac_address",
+    "x-user-id"
 )

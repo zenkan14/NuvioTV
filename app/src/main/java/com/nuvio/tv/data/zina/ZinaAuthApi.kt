@@ -13,6 +13,8 @@ interface ZinaAuthApi {
         @QueryMap parameters: Map<String, String>,
         @Header("User-Agent") userAgent: String,
         @Header("Accept-Encoding") acceptEncoding: String,
+        @Header("Cache-Control") cacheControl: String,
+        @Header("Pragma") pragma: String,
         @Header("Host") host: String,
         @Header("Connection") connection: String,
         @Header("x-user-id") userId: String,
