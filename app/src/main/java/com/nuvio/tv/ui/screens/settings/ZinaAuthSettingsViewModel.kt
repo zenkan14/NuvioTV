@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nuvio.tv.data.zina.ZinaAccountDetails
 import com.nuvio.tv.data.zina.ZinaAccountDetailsParser
+import com.nuvio.tv.data.zina.ZinaAuthConfigurationException
 import com.nuvio.tv.data.zina.ZinaAuthService
 import com.squareup.moshi.Moshi
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -56,6 +57,14 @@ class ZinaAuthSettingsViewModel @Inject constructor(
                         serverMessage = accountDetails?.message,
                         accountDetails = accountDetails,
                         failed = !authenticated
+                    )
+                }
+            } catch (exception: ZinaAuthConfigurationException) {
+                _uiState.update {
+                    it.copy(
+                        isConnecting = false,
+                        serverMessage = exception.message,
+                        failed = true
                     )
                 }
             } catch (_: IOException) {

@@ -48,6 +48,7 @@ internal fun ZinaAccountSettingsContent(
             style = MaterialTheme.typography.bodySmall,
             color = NuvioTheme.colors.TextTertiary
         )
+        ZinaApiCredentialsSettingsCard()
         Button(
             onClick = viewModel::sendAuthenticationRequest,
             enabled = !state.isConnecting,
@@ -82,7 +83,8 @@ internal fun ZinaAccountSettingsContent(
                 color = NuvioTheme.colors.Error
             )
             state.failed -> Text(
-                text = stringResource(R.string.zen_account_connect_network_error),
+                text = state.serverMessage?.takeIf(String::isNotBlank)
+                    ?: stringResource(R.string.zen_account_connect_network_error),
                 style = MaterialTheme.typography.bodySmall,
                 color = NuvioTheme.colors.Error
             )

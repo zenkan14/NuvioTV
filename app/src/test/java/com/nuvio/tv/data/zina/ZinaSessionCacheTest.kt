@@ -30,6 +30,23 @@ class ZinaSessionCacheTest {
         assertEquals(2, openCount)
     }
 
+    @Test
+    fun clearingTheCacheForcesTheNextAuthenticationToOpenANewSession() = runBlocking {
+        val cache = ZinaSessionCache()
+        var openCount = 0
+        val openSession: suspend () -> ZinaCatalogSession = {
+            openCount++
+            session("aabbccddeeff")
+        }
+
+        val first = cache.getOrOpen("aabbccddeeff", openSession)
+        cache.clear()
+        val reopened = cache.getOrOpen("aabbccddeeff", openSession)
+
+        assertNotSame(first, reopened)
+        assertEquals(2, openCount)
+    }
+
     private fun session(macAddress: String) = ZinaCatalogSession(
         account = ZinaAccountDetails("1", null, null, null, null),
         categories = emptyList(),

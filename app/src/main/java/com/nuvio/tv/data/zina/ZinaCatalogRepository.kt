@@ -43,6 +43,16 @@ internal class ZinaSessionCache {
             mutex.unlock()
         }
     }
+
+    suspend fun clear() {
+        mutex.lock()
+        try {
+            cachedMacAddress = null
+            cachedSession = null
+        } finally {
+            mutex.unlock()
+        }
+    }
 }
 
 internal class ZinaInactiveAccountException(message: String) : IOException(message)
@@ -59,6 +69,10 @@ internal class ZinaCatalogRepository @Inject constructor(
         val macAddress = MacAddress.normalize(devicePreferences.resolvedMacAddress.first())
             ?: throw IOException("Resolved Zina MAC address is not valid.")
         return sessionCache.getOrOpen(macAddress, ::openNewSession)
+    }
+
+    suspend fun invalidateSession() {
+        sessionCache.clear()
     }
 
     private suspend fun openNewSession(): ZinaCatalogSession {

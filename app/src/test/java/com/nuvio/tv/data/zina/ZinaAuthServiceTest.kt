@@ -1,5 +1,6 @@
 package com.nuvio.tv.data.zina
 
+import com.nuvio.tv.data.local.ZinaApiCredentials
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -65,12 +66,57 @@ class ZinaAuthServiceTest {
 
     @Test
     fun loginHeadersMatchTheCapturedCacheAndPlatformHeaders() {
-        val headers = zinaRequestHeaders("aa:bb:cc:dd:ee:ff")
+        val headers = zinaRequestHeaders(
+            macAddress = "aa:bb:cc:dd:ee:ff",
+            appAuthToken = "fixture-app-token"
+        )
 
         assertEquals("no-cache, no-store, max-age=0", headers["Cache-Control"])
         assertEquals("no-cache", headers["Pragma"])
         assertEquals(ZINA_PLATFORM, headers["x-platform"])
         assertEquals("aabbccddeeff", headers["x-user-id"])
+        assertEquals("fixture-app-token", headers["x-app-auth-token"])
+    }
+
+    @Test
+    fun runtimeCredentialsOverrideBuildConfigAndFillEveryRequiredField() {
+        val credentials = resolveZinaApiCredentials(
+            stored = ZinaApiCredentials(
+                apiHash = "runtime-hash",
+                apiKey = "runtime-key",
+                appAuthToken = "runtime-app-token"
+            ),
+            buildConfigApiHash = "build-hash",
+            buildConfigApiKey = "build-key",
+            buildConfigAppAuthToken = "build-app-token"
+        )
+
+        assertEquals(
+            ZinaApiCredentials("runtime-hash", "runtime-key", "runtime-app-token"),
+            credentials
+        )
+    }
+
+    @Test
+    fun buildConfigCredentialsAreFallbacksAndIncompleteCredentialsAreRejected() {
+        val fallback = resolveZinaApiCredentials(
+            stored = ZinaApiCredentials(),
+            buildConfigApiHash = "build-hash",
+            buildConfigApiKey = "build-key",
+            buildConfigAppAuthToken = "build-app-token"
+        )
+        val incomplete = resolveZinaApiCredentials(
+            stored = ZinaApiCredentials(apiHash = "runtime-hash"),
+            buildConfigApiHash = "",
+            buildConfigApiKey = "",
+            buildConfigAppAuthToken = ""
+        )
+
+        assertEquals(
+            ZinaApiCredentials("build-hash", "build-key", "build-app-token"),
+            fallback
+        )
+        assertNull(incomplete)
     }
 
     @Test

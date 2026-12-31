@@ -338,6 +338,14 @@
 
     <string name="zina_mac_address_title">Zina TV MAC addresses</string>
     <string name="zina_mac_address_description">Add and select a MAC address to use for Zina TV authentication.</string>
+    <string name="zina_api_credentials_title">Zina API credentials</string>
+    <string name="zina_api_credentials_description">Enter authorized API credentials. Values are encrypted on this device and masked in the form.</string>
+    <string name="zina_api_hash_label">API hash</string>
+    <string name="zina_api_key_label">API key</string>
+    <string name="zina_app_auth_token_label">App auth token</string>
+    <string name="zina_api_credentials_save">Save credentials</string>
+    <string name="zina_api_credentials_saved">Credentials saved securely.</string>
+    <string name="zina_api_credentials_save_failed">Couldn\'t load or save credentials securely.</string>
     <string name="zina_settings_title">Zina TV settings</string>
     <string name="zina_settings_description">Manage saved MAC addresses and Zina account authentication.</string>
     <string name="zina_mac_addresses_title">Saved MAC addresses</string>
@@ -701,7 +709,7 @@
     <string name="settings_plugins_section_subtitle">Manage repositories, providers, and plugin states</string>
     <string name="settings_account_section_subtitle">Zen TV account connection</string>
     <string name="zen_account_auth_description">Send a Zen TV authentication request using the selected MAC address in Integrations.</string>
-    <string name="zen_account_mac_hint">The selected address is sent as device_id, mc, and x-user-id. The server response does not yet establish a persisted account session.</string>
+    <string name="zen_account_mac_hint">The selected address is sent as device_id, mc, mac_address, and x-user-id. The server response does not yet establish a persisted account session.</string>
     <string name="zen_account_connect">Send Zen TV authentication request</string>
     <string name="zen_account_connecting">Sending request...</string>
     <string name="zen_account_connect_success">Zen TV authentication succeeded.</string>

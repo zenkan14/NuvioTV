@@ -2,6 +2,8 @@ package com.nuvio.tv.data.zina
 
 import android.os.Build
 import com.nuvio.tv.BuildConfig
+import com.nuvio.tv.data.local.ZinaApiCredentials
+import com.nuvio.tv.data.local.ZinaApiCredentialsStore
 import com.nuvio.tv.data.local.ZinaDevicePreferences
 import kotlinx.coroutines.flow.first
 import okhttp3.ResponseBody
@@ -23,19 +25,25 @@ internal data class ZinaAuthExchange(
 @Singleton
 class ZinaAuthService @Inject constructor(
     private val preferences: ZinaDevicePreferences,
+    private val credentialsStore: ZinaApiCredentialsStore,
     private val api: ZinaAuthApi
 ) {
     internal suspend fun authenticate(parameters: Map<String, String> = emptyMap()): ZinaAuthExchange {
         val macAddress = preferences.resolvedMacAddress.first()
         val normalizedMac = MacAddress.normalize(macAddress)
             ?: throw IllegalStateException("Resolved Zina MAC address is not valid.")
-        val headers = zinaRequestHeaders(normalizedMac)
-        val authenticationParameters = LinkedHashMap(parameters)
-        BuildConfig.ZINA_API_HASH.takeIf(String::isNotBlank)?.let {
-            authenticationParameters["hash"] = it
-        }
-        BuildConfig.ZINA_API_KEY.takeIf(String::isNotBlank)?.let {
-            authenticationParameters["key"] = it
+        val credentials = resolveZinaApiCredentials(
+            stored = credentialsStore.load(),
+            buildConfigApiHash = BuildConfig.ZINA_API_HASH,
+            buildConfigApiKey = BuildConfig.ZINA_API_KEY,
+            buildConfigAppAuthToken = BuildConfig.ZINA_APP_AUTH_TOKEN
+        ) ?: throw ZinaAuthConfigurationException(
+            "Zina API credentials are missing. Enter the API hash, API key, and app-auth token in Zina settings."
+        )
+        val headers = zinaRequestHeaders(normalizedMac, credentials.appAuthToken)
+        val authenticationParameters = LinkedHashMap(parameters).apply {
+            put("hash", credentials.apiHash)
+            put("key", credentials.apiKey)
         }
         val response = api.login(
             parameters = zinaLoginParameters(
@@ -52,7 +60,7 @@ class ZinaAuthService @Inject constructor(
             connection = ZINA_CONNECTION,
             userId = normalizedMac,
             platform = ZINA_PLATFORM,
-            appAuthToken = BuildConfig.ZINA_APP_AUTH_TOKEN.takeIf(String::isNotBlank)
+            appAuthToken = credentials.appAuthToken
         )
         val responseBody = if (response.isSuccessful) response.body() else response.errorBody()
         val contentEncoding = response.headers()["Content-Encoding"]
@@ -83,7 +91,7 @@ class ZinaAuthService @Inject constructor(
             connection = ZINA_CONNECTION,
             userId = userId,
             platform = ZINA_PLATFORM,
-            appAuthToken = BuildConfig.ZINA_APP_AUTH_TOKEN.takeIf(String::isNotBlank)
+            appAuthToken = headers.getValue("x-app-auth-token")
         )
         val responseBody = if (response.isSuccessful) response.body() else response.errorBody()
         val body = responseBody?.use { it.readUtf8(response.headers()["Content-Encoding"]) }
@@ -96,6 +104,8 @@ internal data class ZinaFetchedResponse(
     val body: String?
 )
 
+internal class ZinaAuthConfigurationException(message: String) : IOException(message)
+
 internal const val ZINA_PLATFORM = "android_live_tv_v4"
 internal const val ZINA_API_BASE_URL = "http://online.zina.tv/api/v4/"
 internal const val ZINA_LOGIN_HOST = "online.zina.tv"
@@ -104,7 +114,10 @@ internal const val ZINA_ACCEPT_ENCODING = "gzip"
 internal const val ZINA_CACHE_CONTROL = "no-cache, no-store, max-age=0"
 internal const val ZINA_PRAGMA = "no-cache"
 
-internal fun zinaRequestHeaders(macAddress: String): Map<String, String> {
+internal fun zinaRequestHeaders(
+    macAddress: String,
+    appAuthToken: String? = null
+): Map<String, String> {
     val normalizedMac = MacAddress.normalize(macAddress)
         ?: throw IllegalArgumentException("MAC address must contain exactly six hexadecimal octets.")
     return buildMap {
@@ -113,10 +126,29 @@ internal fun zinaRequestHeaders(macAddress: String): Map<String, String> {
         put("Pragma", ZINA_PRAGMA)
         put("x-platform", ZINA_PLATFORM)
         put("x-user-id", normalizedMac)
-        BuildConfig.ZINA_APP_AUTH_TOKEN.takeIf(String::isNotBlank)?.let {
+        appAuthToken?.takeIf(String::isNotBlank)?.let {
             put("x-app-auth-token", it)
         }
     }
+}
+
+internal fun resolveZinaApiCredentials(
+    stored: ZinaApiCredentials,
+    buildConfigApiHash: String,
+    buildConfigApiKey: String,
+    buildConfigAppAuthToken: String
+): ZinaApiCredentials? {
+    val resolved = ZinaApiCredentials(
+        apiHash = stored.apiHash.ifBlank { buildConfigApiHash }.trim(),
+        apiKey = stored.apiKey.ifBlank { buildConfigApiKey }.trim(),
+        appAuthToken = stored.appAuthToken.ifBlank { buildConfigAppAuthToken }.trim()
+    )
+    return resolved.takeUnless { it.isEmpty() }
+        ?.takeIf {
+            it.apiHash.isNotBlank() &&
+                it.apiKey.isNotBlank() &&
+                it.appAuthToken.isNotBlank()
+        }
 }
 
 internal fun zinaUserAgent(
