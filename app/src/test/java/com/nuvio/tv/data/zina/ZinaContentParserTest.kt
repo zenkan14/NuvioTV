@@ -57,6 +57,56 @@ class ZinaContentParserTest {
     }
 
     @Test
+    fun parsesTheUnwrappedZinaLoginResponseShape() {
+        val payload = ZinaContentParser.parseLoginPayload(
+            """
+                {
+                  "status": 1,
+                  "login_status": 1,
+                  "key_login": "fixture-session-key",
+                  "category": [{
+                    "id": 10,
+                    "name": "Sport",
+                    "countStreamOn": 3,
+                    "download": "http://stream.example/content/category?content=live-token",
+                    "download-v2": "http://stream.example/content/category-v2?content=live-token"
+                  }],
+                  "movie": {
+                    "movie-list": "http://stream.example/get-download-link/v6/movie",
+                    "movie-home": [{
+                      "name": "Popular",
+                      "link": "http://stream.example/get-download-link/v6/movie?group=popular"
+                    }]
+                  },
+                  "series": {
+                    "series-list": "http://stream.example/get-download-link/v6/series",
+                    "series-home": [{
+                      "name": "Drama",
+                      "link": "http://stream.example/get-download-link/v6/series?group=drama"
+                    }]
+                  }
+                }
+            """.trimIndent(),
+            moshi
+        )
+
+        assertTrue(payload?.account?.isAuthenticated == true)
+        assertEquals("fixture-session-key", payload?.keyLogin)
+        assertEquals("Sport", payload?.categories?.singleOrNull()?.name)
+        assertEquals("3", payload?.categories?.singleOrNull()?.count?.toString())
+        assertEquals(
+            "http://stream.example/content/category?content=live-token",
+            payload?.categories?.singleOrNull()?.downloadUrl
+        )
+        assertEquals(
+            "http://stream.example/get-download-link/v6/movie",
+            payload?.movies?.listUrl
+        )
+        assertEquals("Popular", payload?.movies?.homeItems?.singleOrNull()?.title)
+        assertEquals("Drama", payload?.series?.homeItems?.singleOrNull()?.title)
+    }
+
+    @Test
     fun inactiveLoginDoesNotBecomeAnActivePayload() {
         val payload = ZinaContentParser.parseLoginPayload(
             """{"status":"0","message":"Inactive","data":{"category":[{"id":"1","name":"News"}]}}""",

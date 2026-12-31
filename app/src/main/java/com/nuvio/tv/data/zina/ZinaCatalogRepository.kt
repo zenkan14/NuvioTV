@@ -1,13 +1,16 @@
 package com.nuvio.tv.data.zina
 
 import com.squareup.moshi.Moshi
-import dagger.hilt.android.scopes.ViewModelScoped
+import com.nuvio.tv.data.local.ZinaDevicePreferences
 import java.io.IOException
 import java.net.URI
 import java.net.URISyntaxException
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
 import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
 
 internal data class ZinaCatalogSession(
     val account: ZinaAccountDetails,
@@ -18,14 +21,47 @@ internal data class ZinaCatalogSession(
     val tokenKeySuffix: String?
 )
 
+internal class ZinaSessionCache {
+    private val mutex = Mutex()
+    private var cachedMacAddress: String? = null
+    private var cachedSession: ZinaCatalogSession? = null
+
+    suspend fun getOrOpen(
+        macAddress: String,
+        open: suspend () -> ZinaCatalogSession
+    ): ZinaCatalogSession {
+        mutex.lock()
+        try {
+            if (cachedMacAddress == macAddress) {
+                cachedSession?.let { return it }
+            }
+            val session = open()
+            cachedMacAddress = macAddress
+            cachedSession = session
+            return session
+        } finally {
+            mutex.unlock()
+        }
+    }
+}
+
 internal class ZinaInactiveAccountException(message: String) : IOException(message)
 
-@ViewModelScoped
+@Singleton
 internal class ZinaCatalogRepository @Inject constructor(
     private val authService: ZinaAuthService,
-    private val moshi: Moshi
+    private val moshi: Moshi,
+    private val devicePreferences: ZinaDevicePreferences
 ) {
+    private val sessionCache = ZinaSessionCache()
+
     suspend fun openSession(): ZinaCatalogSession {
+        val macAddress = MacAddress.normalize(devicePreferences.resolvedMacAddress.first())
+            ?: throw IOException("Resolved Zina MAC address is not valid.")
+        return sessionCache.getOrOpen(macAddress, ::openNewSession)
+    }
+
+    private suspend fun openNewSession(): ZinaCatalogSession {
         val exchange = authService.authenticate()
         val payload = ZinaContentParser.parseLoginPayload(exchange.body, moshi)
             ?: throw IOException(

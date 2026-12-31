@@ -149,15 +149,13 @@ internal fun zinaLoginParameters(
         "app" to ZINA_PLATFORM,
         "ac" to "0000000000",
         "model" to ZINA_PLATFORM,
-        "version" to "1.0.2",
+        "version" to "1.0.0",
         "device" to deviceModel.ifBlank { "Android" },
-        "api" to apiLevel
+        "api" to apiLevel,
+        "x-platform" to ZINA_PLATFORM
     )
     parameters.forEach { (key, value) ->
-        if (!key.equals("target", ignoreCase = true) &&
-            !key.equals("device_id", ignoreCase = true) &&
-            !key.equals("mc", ignoreCase = true)
-        ) {
+        if (key.lowercase() !in RESERVED_LOGIN_PARAMETERS) {
             result[key] = value
         }
     }
@@ -166,3 +164,15 @@ internal fun zinaLoginParameters(
     result["mc"] = macAddress
     return result
 }
+
+private val RESERVED_LOGIN_PARAMETERS = setOf(
+    "app",
+    "model",
+    "version",
+    "device",
+    "api",
+    "x-platform",
+    "target",
+    "device_id",
+    "mc"
+)

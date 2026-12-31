@@ -32,6 +32,27 @@ class ZinaAuthServiceTest {
         assertEquals(parameters["device_id"], parameters["mc"])
         assertEquals("example", parameters["account"])
         assertEquals(ZINA_PLATFORM, parameters["app"])
+        assertEquals(ZINA_PLATFORM, parameters["model"])
+        assertEquals(ZINA_PLATFORM, parameters["x-platform"])
+        assertEquals("1.0.0", parameters["version"])
+    }
+
+    @Test
+    fun protocolIdentityParametersCannotBeOverriddenByCallers() {
+        val parameters = zinaLoginParameters(
+            parameters = mapOf(
+                "app" to "wrong-app",
+                "model" to "wrong-model",
+                "version" to "9.9.9",
+                "x-platform" to "wrong-platform"
+            ),
+            resolvedMacAddress = "aabbccddeeff"
+        )
+
+        assertEquals(ZINA_PLATFORM, parameters["app"])
+        assertEquals(ZINA_PLATFORM, parameters["model"])
+        assertEquals(ZINA_PLATFORM, parameters["x-platform"])
+        assertEquals("1.0.0", parameters["version"])
     }
 
     @Test
