@@ -40,6 +40,22 @@ class ZinaAuthServiceTest {
     }
 
     @Test
+    fun unsetMacIsNotUsedAsAConfiguredZinaAccount() {
+        assertNull(MacAddress.configuredAddress(emptyList(), MacAddress.FALLBACK))
+    }
+
+    @Test
+    fun configuredMacUsesTheSelectedSavedAddress() {
+        assertEquals(
+            "112233445566",
+            MacAddress.configuredAddress(
+                addresses = listOf("aabbccddeeff", "112233445566"),
+                selectedAddress = "11:22:33:44:55:66"
+            )
+        )
+    }
+
+    @Test
     fun savedMacAddressesPreserveOrderAndMigrateTheLegacyAddress() {
         assertEquals(
             listOf("aabbccddeeff", "112233445566"),

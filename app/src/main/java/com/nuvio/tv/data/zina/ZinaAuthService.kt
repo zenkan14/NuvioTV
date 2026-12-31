@@ -26,9 +26,12 @@ class ZinaAuthService @Inject constructor(
     private val api: ZinaAuthApi
 ) {
     internal suspend fun authenticate(parameters: Map<String, String> = emptyMap()): ZinaAuthExchange {
-        val macAddress = preferences.resolvedMacAddress.first()
-        val normalizedMac = MacAddress.normalize(macAddress)
-            ?: throw IllegalStateException("Resolved Zina MAC address is not valid.")
+        val normalizedMac = MacAddress.configuredAddress(
+            addresses = preferences.savedMacAddresses.first(),
+            selectedAddress = preferences.resolvedMacAddress.first()
+        ) ?: throw IllegalStateException(
+            "Add the MAC address authorized by your Zina provider in Settings before connecting."
+        )
         val headers = zinaRequestHeaders(normalizedMac)
         val authenticationParameters = LinkedHashMap(parameters)
         BuildConfig.ZINA_API_HASH.takeIf(String::isNotBlank)?.let {

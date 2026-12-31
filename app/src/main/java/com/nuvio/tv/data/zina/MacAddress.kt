@@ -27,9 +27,12 @@ internal object MacAddress {
     }
 
     fun resolveSavedAddress(addresses: List<String>, selectedAddress: String?): String {
+        return configuredAddress(addresses, selectedAddress) ?: FALLBACK
+    }
+
+    fun configuredAddress(addresses: List<String>, selectedAddress: String?): String? {
         val validAddresses = addresses.mapNotNull(::normalize).distinct()
         return normalize(selectedAddress)?.takeIf(validAddresses::contains)
             ?: validAddresses.firstOrNull()
-            ?: FALLBACK
     }
 }
