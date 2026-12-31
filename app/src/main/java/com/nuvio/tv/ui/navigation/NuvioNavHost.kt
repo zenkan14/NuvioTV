@@ -62,7 +62,7 @@ import com.nuvio.tv.ui.screens.settings.AboutScreen
 import com.nuvio.tv.ui.screens.settings.LayoutSettingsScreen
 import com.nuvio.tv.ui.screens.settings.LicensesAttributionsScreen
 import com.nuvio.tv.ui.screens.settings.PlaybackSettingsScreen
-import com.nuvio.tv.ui.screens.settings.SettingsScreen
+import com.nuvio.tv.ui.screens.zina.ZinaSettingsScreen
 import com.nuvio.tv.ui.screens.settings.SupportersContributorsScreen
 import com.nuvio.tv.ui.screens.settings.ThemeSettingsScreen
 import com.nuvio.tv.ui.screens.settings.TrackingSettingsScreen
@@ -76,11 +76,15 @@ import com.nuvio.tv.ui.screens.profile.ProfileSelectionMode
 import com.nuvio.tv.ui.screens.profile.ProfileSelectionScreen
 import com.nuvio.tv.ui.screens.tmdb.TmdbEntityBrowseScreen
 import com.nuvio.tv.ui.screens.home.HeroBackdropState
+import com.nuvio.tv.ui.screens.zina.ZinaCatalogScreen
+import com.nuvio.tv.ui.screens.zina.ZinaCatalogSection
+import com.nuvio.tv.data.zina.ZinaCatalogEntry
+import java.security.MessageDigest
 
 @Composable
 fun NuvioNavHost(
     navController: NavHostController,
-    startDestination: String = Screen.Home.route,
+    startDestination: String = Screen.LiveTv.route,
     hideBuiltInHeaders: Boolean = false,
     discoverIsRoot: Boolean = false
 ) {
@@ -113,6 +117,35 @@ private fun NavGraphBuilder.rootComposable(
             content(backStackEntry)
         }
     }
+}
+
+private fun createZinaPlayerRoute(
+    section: ZinaCatalogSection,
+    entry: ZinaCatalogEntry,
+    headers: Map<String, String>
+): String {
+    val streamUrl = requireNotNull(entry.streamUrl)
+    val stablePart = entry.id?.takeIf(String::isNotBlank) ?: MessageDigest
+        .getInstance("SHA-256")
+        .digest(streamUrl.toByteArray(Charsets.UTF_8))
+        .take(12)
+        .joinToString("") { "%02x".format(it) }
+    val contentId = "zina-${section.contentType}-$stablePart"
+    return Screen.Player.createRoute(
+        streamUrl = streamUrl,
+        title = entry.title,
+        streamName = entry.title,
+        headers = headers,
+        contentId = contentId,
+        contentType = section.contentType,
+        contentName = entry.title,
+        poster = entry.imageUrl,
+        videoId = contentId,
+        season = entry.seasonNumber,
+        episode = entry.episodeNumber,
+        episodeTitle = entry.title,
+        streamType = if (section == ZinaCatalogSection.LIVE_TV) "live" else null
+    )
 }
 
 @Composable
@@ -221,11 +254,36 @@ private fun PlaybackNavHost(
             }
         }
     ) {
+        rootComposable(Screen.LiveTv.route) {
+            ZinaCatalogScreen(
+                section = ZinaCatalogSection.LIVE_TV,
+                onPlay = { section, entry, headers ->
+                    navController.navigate(createZinaPlayerRoute(section, entry, headers))
+                }
+            )
+        }
+        rootComposable(Screen.Movies.route) {
+            ZinaCatalogScreen(
+                section = ZinaCatalogSection.MOVIES,
+                onPlay = { section, entry, headers ->
+                    navController.navigate(createZinaPlayerRoute(section, entry, headers))
+                }
+            )
+        }
+        rootComposable(Screen.Series.route) {
+            ZinaCatalogScreen(
+                section = ZinaCatalogSection.SERIES,
+                onPlay = { section, entry, headers ->
+                    navController.navigate(createZinaPlayerRoute(section, entry, headers))
+                }
+            )
+        }
+
         composable(Screen.ExperienceModeSelection.route) {
             ExperienceModeSelectionScreen(
                 onContinue = { mode ->
                     val destination = if (mode == ExperienceMode.ESSENTIAL) {
-                        Screen.Home.route
+                        Screen.LiveTv.route
                     } else {
                         Screen.LayoutSelection.route
                     }
@@ -239,7 +297,7 @@ private fun PlaybackNavHost(
         composable(Screen.LayoutSelection.route) {
             LayoutSelectionScreen(
                 onContinue = {
-                    navController.navigate(Screen.Home.route) {
+                    navController.navigate(Screen.LiveTv.route) {
                         popUpTo(Screen.LayoutSelection.route) { inclusive = true }
                     }
                 }
@@ -1430,21 +1488,7 @@ private fun PlaybackNavHost(
         }
 
         rootComposable(Screen.Settings.route) {
-            SettingsScreen(
-                showBuiltInHeader = !hideBuiltInHeaders,
-                onNavigateToAddons = { navController.navigate(Screen.AddonManager.route) },
-                onNavigateToPlugins = { navController.navigate(Screen.Plugins.route) },
-                onNavigateToCatalogOrder = { navController.navigate(Screen.CatalogOrder.route) },
-                onNavigateToCollections = { navController.navigate(Screen.Collections.route) },
-                onNavigateToManageProfiles = { navController.navigate(Screen.ManageProfiles.route) },
-                onNavigateToSupportersContributors = {
-                    navController.navigate(Screen.SupportersContributors.route)
-                },
-                onNavigateToLicensesAttributions = {
-                    navController.navigate(Screen.LicensesAttributions.route)
-                },
-                onNavigateToWatchParty = { navController.navigate(Screen.WatchParty.createRoute()) }
-            )
+            ZinaSettingsScreen()
         }
 
         composable(

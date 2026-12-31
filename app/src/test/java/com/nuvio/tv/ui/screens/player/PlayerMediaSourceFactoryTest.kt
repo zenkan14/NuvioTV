@@ -75,6 +75,47 @@ class PlayerMediaSourceFactoryTest {
     }
 
     @Test
+    fun `inferMimeType defaults extensionless live streams to MPEG TS when declared`() {
+        val mimeType = PlayerMediaSourceFactory.inferMimeType(
+            url = "https://example.com/live?id=42",
+            filename = null,
+            declaredType = "ts"
+        )
+
+        assertEquals(MimeTypes.VIDEO_MP2T, mimeType)
+    }
+
+    @Test
+    fun `live default keeps HLS and known VOD formats intact`() {
+        assertEquals(
+            MimeTypes.APPLICATION_M3U8,
+            PlayerMediaSourceFactory.inferMimeType(
+                url = "https://example.com/playlist.m3u8",
+                filename = null,
+                declaredType = "live"
+            )
+        )
+        assertEquals(
+            MimeTypes.VIDEO_MATROSKA,
+            PlayerMediaSourceFactory.inferMimeType(
+                url = "https://example.com/movie.mkv",
+                filename = null,
+                declaredType = "live"
+            )
+        )
+    }
+
+    @Test
+    fun `Zina playback logs mask tokenized content query parameters`() {
+        assertEquals(
+            "http://stream.example/content/category?name=News",
+            PlayerPlaybackNetworking.safeUrlForLogs(
+                "http://stream.example/content/category?content=opaque-token&name=News"
+            )
+        )
+    }
+
+    @Test
     fun `inferMimeType uses content disposition filename when content type is missing`() {
         val mimeType = PlayerMediaSourceFactory.inferMimeType(
             url = "https://example.com/download?id=42",

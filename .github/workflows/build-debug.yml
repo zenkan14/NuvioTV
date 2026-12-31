@@ -47,7 +47,7 @@ jobs:
 
       - name: Build Full debug APK
         id: build_apk
-        run: ./gradlew -PprCi=true :app:assembleFullDebug --stacktrace
+        run: ./gradlew -PprCi=true -PtargetAbi=arm64-v8a :app:assembleFullDebug --stacktrace
 
       - name: Run Full debug unit tests
         run: ./gradlew -PprCi=true :app:testFullDebugUnitTest --stacktrace
@@ -56,22 +56,19 @@ jobs:
         id: apk
         if: ${{ always() && steps.build_apk.outcome == 'success' }}
         run: |
-          apk="app/build/outputs/apk/full/debug/app-full-debug.apk"
-          if [[ ! -f "$apk" ]]; then
-            apk="$(find app/build/outputs/apk/full/debug -maxdepth 1 -type f -name '*debug*.apk' | sort | head -n 1)"
-          fi
+          apk="$(find app/build/outputs/apk/full/debug -maxdepth 1 -type f -name '*arm64-v8a*.apk' | sort | head -n 1)"
           if [[ -z "$apk" || ! -f "$apk" ]]; then
-            echo "No Full debug APK was produced." >&2
+            echo "No arm64 Full debug APK was produced." >&2
             exit 1
           fi
-          cp "$apk" "$RUNNER_TEMP/app-full-debug.apk"
-          echo "apk=$RUNNER_TEMP/app-full-debug.apk" >> "$GITHUB_OUTPUT"
+          cp "$apk" "$RUNNER_TEMP/app-full-debug-arm64-v8a.apk"
+          echo "apk=$RUNNER_TEMP/app-full-debug-arm64-v8a.apk" >> "$GITHUB_OUTPUT"
 
       - name: Upload Full debug APK
         if: ${{ always() && steps.apk.outcome == 'success' }}
         uses: actions/upload-artifact@v6
         with:
-          name: app-full-debug
+          name: app-full-debug-arm64-v8a
           path: ${{ steps.apk.outputs.apk }}
           if-no-files-found: error
           retention-days: 7

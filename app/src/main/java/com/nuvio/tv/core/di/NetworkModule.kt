@@ -21,6 +21,8 @@ import com.nuvio.tv.data.remote.api.SeriesGraphApi
 import com.nuvio.tv.data.remote.api.TmdbApi
 import com.nuvio.tv.data.remote.api.TorboxApi
 import com.nuvio.tv.data.zina.ZinaAuthApi
+import com.nuvio.tv.data.zina.ZINA_API_BASE_URL
+import com.nuvio.tv.data.zina.zinaUserAgent
 import com.nuvio.tv.data.remote.dto.AddonBehaviorHintsAdapterFactory
 import com.nuvio.tv.data.simkl.OkHttpSimklEngine
 import com.nuvio.tv.data.simkl.SimklApiClient
@@ -142,15 +144,24 @@ object NetworkModule {
     fun provideZinaOkHttpClient(): OkHttpClient = OkHttpClient.Builder()
         .dns(IPv4FirstDns())
         .socketFactory(NoDelaySocketFactory)
-        .connectTimeout(30, TimeUnit.SECONDS)
-        .readTimeout(60, TimeUnit.SECONDS)
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
+        .writeTimeout(15, TimeUnit.SECONDS)
+        .followRedirects(true)
+        .followSslRedirects(true)
+        .retryOnConnectionFailure(true)
         .addInterceptor { chain ->
-            val version = BuildConfig.VERSION_NAME.ifBlank { "dev" }
-            chain.proceed(
-                chain.request().newBuilder()
-                    .header("User-Agent", "ZenTV/$version")
-                    .build()
-            )
+            val request = chain.request()
+            val requestBuilder = request.newBuilder()
+            if (request.header("User-Agent").isNullOrBlank()) {
+                requestBuilder.header("User-Agent", zinaUserAgent())
+            }
+            var response = chain.proceed(requestBuilder.build())
+            if (response.code in 500..599) {
+                response.close()
+                response = chain.proceed(requestBuilder.build())
+            }
+            response
         }
         .build()
 
@@ -338,7 +349,7 @@ object NetworkModule {
         moshi: Moshi
     ): Retrofit =
         Retrofit.Builder()
-            .baseUrl("https://login.zina.tv/api/v4/")
+            .baseUrl(ZINA_API_BASE_URL)
             .client(okHttpClient)
             .addConverterFactory(MoshiConverterFactory.create(moshi))
             .build()

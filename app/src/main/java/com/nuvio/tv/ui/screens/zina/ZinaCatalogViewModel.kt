@@ -1,0 +1,270 @@
+package com.nuvio.tv.ui.screens.zina
+
+import android.util.Log
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.nuvio.tv.data.zina.ZinaAccountDetails
+import com.nuvio.tv.data.zina.ZinaCatalogEntry
+import com.nuvio.tv.data.zina.ZinaCatalogRepository
+import com.nuvio.tv.data.zina.ZinaCatalogSession
+import com.nuvio.tv.data.zina.ZinaCategory
+import com.nuvio.tv.data.zina.ZinaInactiveAccountException
+import com.nuvio.tv.data.zina.ZinaVodSection
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.io.IOException
+import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+internal enum class ZinaCatalogSection(val title: String, val contentType: String) {
+    LIVE_TV("Live TV", "channel"),
+    MOVIES("Movies", "movie"),
+    SERIES("Series", "series")
+}
+
+internal data class ZinaCatalogUiState(
+    val section: ZinaCatalogSection = ZinaCatalogSection.LIVE_TV,
+    val isLoading: Boolean = false,
+    val error: String? = null,
+    val account: ZinaAccountDetails? = null,
+    val categories: List<ZinaCategory> = emptyList(),
+    val selectedCategoryId: String? = null,
+    val entries: List<ZinaCatalogEntry> = emptyList(),
+    val pageTitle: String = ZinaCatalogSection.LIVE_TV.title,
+    val canGoBack: Boolean = false,
+    val playbackHeaders: Map<String, String> = emptyMap()
+)
+
+private data class ZinaCatalogPage(
+    val title: String,
+    val entries: List<ZinaCatalogEntry>
+)
+
+@HiltViewModel
+internal class ZinaCatalogViewModel @Inject constructor(
+    private val repository: ZinaCatalogRepository
+) : ViewModel() {
+    private val _uiState = MutableStateFlow(ZinaCatalogUiState())
+    val uiState = _uiState.asStateFlow()
+
+    private var activeSession: ZinaCatalogSession? = null
+    private var pageStack: List<ZinaCatalogPage> = emptyList()
+    private var loadGeneration = 0
+
+    fun load(section: ZinaCatalogSection, forceRefresh: Boolean = false) {
+        if (!forceRefresh && _uiState.value.section == section && activeSession != null) return
+        val generation = ++loadGeneration
+        activeSession = null
+        pageStack = emptyList()
+        _uiState.value = ZinaCatalogUiState(section = section, isLoading = true, pageTitle = section.title)
+        viewModelScope.launch {
+            try {
+                val session = repository.openSession()
+                if (generation != loadGeneration) return@launch
+                activeSession = session
+                when (section) {
+                    ZinaCatalogSection.LIVE_TV -> loadLiveCategories(session, generation)
+                    ZinaCatalogSection.MOVIES -> loadVodSection(session, session.movies, "All movies", generation)
+                    ZinaCatalogSection.SERIES -> loadVodSection(session, session.series, "All series", generation)
+                }
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                if (generation != loadGeneration) return@launch
+                Log.e(TAG, "Unable to load Zina ${section.title} catalog", exception)
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        error = exception.message?.takeIf(String::isNotBlank)
+                            ?: "Unable to connect to Zina. Check your network and active MAC."
+                    )
+                }
+            }
+        }
+    }
+
+    fun selectCategory(category: ZinaCategory) {
+        val session = activeSession ?: return
+        val url = category.downloadUrl
+        if (url == null) {
+            _uiState.update { it.copy(error = "This category does not have a download link.") }
+            return
+        }
+        val generation = ++loadGeneration
+        _uiState.update {
+            it.copy(
+                isLoading = true,
+                error = null,
+                selectedCategoryId = category.id,
+                pageTitle = category.name,
+                entries = emptyList(),
+                canGoBack = true
+            )
+        }
+        viewModelScope.launch {
+            try {
+                val entries = repository.fetchPage(url, category.name, session)
+                if (generation != loadGeneration) return@launch
+                _uiState.update { it.copy(isLoading = false, entries = entries) }
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                if (generation != loadGeneration) return@launch
+                Log.e(TAG, "Unable to fetch Zina category ${category.id}", exception)
+                _uiState.update { it.copy(isLoading = false, error = userFacingError(exception)) }
+            }
+        }
+    }
+
+    fun openEntry(entry: ZinaCatalogEntry) {
+        val url = entry.nextPageUrl ?: return
+        val session = activeSession ?: return
+        val generation = ++loadGeneration
+        val current = _uiState.value
+        pageStack = pageStack + ZinaCatalogPage(current.pageTitle, current.entries)
+        _uiState.update {
+            it.copy(
+                isLoading = true,
+                error = null,
+                pageTitle = entry.title,
+                entries = emptyList(),
+                canGoBack = true
+            )
+        }
+        viewModelScope.launch {
+            try {
+                val entries = repository.fetchPage(url, entry.title, session)
+                if (generation != loadGeneration) return@launch
+                _uiState.update { it.copy(isLoading = false, entries = entries) }
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                if (generation != loadGeneration) return@launch
+                Log.e(TAG, "Unable to open Zina content page", exception)
+                _uiState.update { it.copy(isLoading = false, error = userFacingError(exception)) }
+            }
+        }
+    }
+
+    fun goBack() {
+        if (pageStack.isNotEmpty()) {
+            loadGeneration++
+            val previous = pageStack.last()
+            pageStack = pageStack.dropLast(1)
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    error = null,
+                    pageTitle = previous.title,
+                    entries = previous.entries,
+                    canGoBack = pageStack.isNotEmpty() || it.selectedCategoryId != null
+                )
+            }
+        } else if (_uiState.value.selectedCategoryId != null) {
+            loadGeneration++
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    error = null,
+                    selectedCategoryId = null,
+                    entries = emptyList(),
+                    pageTitle = it.section.title,
+                    canGoBack = false
+                )
+            }
+        }
+    }
+
+    private suspend fun loadLiveCategories(session: ZinaCatalogSession, generation: Int) {
+        val firstCategory = session.categories.firstOrNull { it.downloadUrl != null }
+        if (firstCategory == null) {
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    account = session.account,
+                    categories = session.categories,
+                    playbackHeaders = session.headers,
+                    error = "Zina did not return any Live TV categories."
+                )
+            }
+            return
+        }
+        _uiState.update {
+            it.copy(
+                account = session.account,
+                categories = session.categories,
+                selectedCategoryId = firstCategory.id,
+                pageTitle = firstCategory.name,
+                canGoBack = true,
+                playbackHeaders = session.headers
+            )
+        }
+        val entries = firstCategory.downloadUrl?.let {
+            repository.fetchPage(it, firstCategory.name, session)
+        }.orEmpty()
+        if (generation != loadGeneration) return
+        _uiState.update {
+            it.copy(
+                isLoading = false,
+                account = session.account,
+                categories = session.categories,
+                selectedCategoryId = firstCategory.id,
+                entries = entries,
+                pageTitle = firstCategory.name,
+                canGoBack = true,
+                playbackHeaders = session.headers
+            )
+        }
+    }
+
+    private suspend fun loadVodSection(
+        session: ZinaCatalogSession,
+        vod: ZinaVodSection,
+        allItemsTitle: String,
+        generation: Int
+    ) {
+        val entries = vod.homeItems.toMutableList()
+        vod.listUrl?.let { listUrl ->
+            if (entries.none { it.nextPageUrl == listUrl }) {
+                entries += ZinaCatalogEntry(
+                    id = null,
+                    title = allItemsTitle,
+                    streamUrl = null,
+                    nextPageUrl = listUrl,
+                    imageUrl = null
+                )
+            }
+        }
+        val initialEntries = if (entries.isEmpty() && vod.listUrl != null) {
+            repository.fetchPage(vod.listUrl, allItemsTitle, session)
+        } else {
+            entries
+        }
+        if (generation != loadGeneration) return
+        pageStack = emptyList()
+        _uiState.update {
+            it.copy(
+                isLoading = false,
+                account = session.account,
+                entries = initialEntries,
+                pageTitle = it.section.title,
+                canGoBack = false,
+                playbackHeaders = session.headers
+            )
+        }
+    }
+
+    private fun userFacingError(exception: Exception): String = when (exception) {
+        is ZinaInactiveAccountException -> exception.message.orEmpty()
+        is IOException -> exception.message?.takeIf(String::isNotBlank)
+            ?: "Zina content could not be loaded. Please try again."
+        else -> "Zina content could not be loaded. Please try again."
+    }
+
+    companion object {
+        private const val TAG = "ZinaCatalog"
+    }
+}

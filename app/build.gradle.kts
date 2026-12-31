@@ -110,6 +110,10 @@ val zinaApiKey = providers.environmentVariable("ZINA_API_KEY").orNull?.trim()?.t
     ?: resolveProperty(devProperties, localProperties, "ZINA_API_KEY")
 val zinaAppAuthToken = providers.environmentVariable("ZINA_APP_AUTH_TOKEN").orNull?.trim()?.takeIf { it.isNotBlank() }
     ?: resolveProperty(devProperties, localProperties, "ZINA_APP_AUTH_TOKEN")
+val zinaTokenAesKey = providers.environmentVariable("ZINA_TOKEN_AES_KEY").orNull?.trim()?.takeIf { it.isNotBlank() }
+    ?: resolveProperty(devProperties, localProperties, "ZINA_TOKEN_AES_KEY")
+val zinaTokenAesIv = providers.environmentVariable("ZINA_TOKEN_AES_IV").orNull?.trim()?.takeIf { it.isNotBlank() }
+    ?: resolveProperty(devProperties, localProperties, "ZINA_TOKEN_AES_IV")
 
 fun env(name: String): String? = providers.environmentVariable(name).orNull
 
@@ -121,6 +125,11 @@ fun truthy(value: String?): Boolean {
 
 val buildingAppBundle = gradle.startParameter.taskNames.any { it.contains("bundle", ignoreCase = true) }
 val prCi = providers.gradleProperty("prCi").orNull.toBoolean()
+val supportedAbis = listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+val targetAbi = providers.gradleProperty("targetAbi").orNull?.trim()?.takeIf(String::isNotBlank)
+require(targetAbi == null || targetAbi in supportedAbis) {
+    "Unsupported targetAbi '$targetAbi'. Choose one of: ${supportedAbis.joinToString()}."
+}
 val useDebugReleaseSigning = prCi || env("CI_USE_DEBUG_SIGNING").equals("true", ignoreCase = true)
 val useLocalFfmpegDecoder = truthy(
     providers.gradleProperty("useLocalFfmpegDecoder").orNull
@@ -187,6 +196,8 @@ android {
         buildConfigField("String", "ZINA_API_HASH", buildConfigString(zinaApiHash))
         buildConfigField("String", "ZINA_API_KEY", buildConfigString(zinaApiKey))
         buildConfigField("String", "ZINA_APP_AUTH_TOKEN", buildConfigString(zinaAppAuthToken))
+        buildConfigField("String", "ZINA_TOKEN_AES_KEY", buildConfigString(zinaTokenAesKey))
+        buildConfigField("String", "ZINA_TOKEN_AES_IV", buildConfigString(zinaTokenAesIv))
 
         // In-app updater (GitHub Releases)
         buildConfigField("String", "GITHUB_OWNER", "\"NuvioMedia\"")
@@ -197,12 +208,12 @@ android {
     productFlavors {
         create("full") {
             dimension = "distribution"
-            buildConfigField("boolean", "FEATURE_PLUGINS_ENABLED", "true")
-            buildConfigField("boolean", "FEATURE_IN_APP_UPDATES_ENABLED", "true")
-            buildConfigField("boolean", "FEATURE_IN_APP_TRAILERS_ENABLED", "true")
-            buildConfigField("boolean", "FEATURE_EXTERNAL_TRAILERS_ENABLED", "true")
-            buildConfigField("boolean", "FEATURE_EXTERNAL_PLAYBACK_KEEP_ALIVE_ENABLED", "true")
-            buildConfigField("boolean", "FEATURE_CUSTOM_SERVER_CONNECTIONS_ENABLED", "true")
+            buildConfigField("boolean", "FEATURE_PLUGINS_ENABLED", "false")
+            buildConfigField("boolean", "FEATURE_IN_APP_UPDATES_ENABLED", "false")
+            buildConfigField("boolean", "FEATURE_IN_APP_TRAILERS_ENABLED", "false")
+            buildConfigField("boolean", "FEATURE_EXTERNAL_TRAILERS_ENABLED", "false")
+            buildConfigField("boolean", "FEATURE_EXTERNAL_PLAYBACK_KEEP_ALIVE_ENABLED", "false")
+            buildConfigField("boolean", "FEATURE_CUSTOM_SERVER_CONNECTIONS_ENABLED", "false")
         }
         create("playstore") {
             dimension = "distribution"
@@ -311,10 +322,11 @@ android {
 
     splits {
         abi {
-            isEnable = !buildingAppBundle && !prCi
+            isEnable = !buildingAppBundle && (!prCi || targetAbi != null)
             reset()
-            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
-            isUniversalApk = true
+            val packagedAbis = targetAbi?.let(::listOf) ?: supportedAbis
+            include(*packagedAbis.toTypedArray())
+            isUniversalApk = targetAbi == null
         }
     }
 

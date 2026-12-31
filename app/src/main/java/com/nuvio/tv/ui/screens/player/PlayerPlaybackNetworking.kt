@@ -1,5 +1,6 @@
 package com.nuvio.tv.ui.screens.player
 
+import android.util.Log
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
@@ -138,6 +139,12 @@ internal object PlayerPlaybackNetworking {
             ?.trim()
             ?: PlayerMediaSourceFactory.DEFAULT_USER_AGENT
 
+    internal fun isZinaPlayback(headers: Map<String, String>): Boolean =
+        headers.any { (key, value) ->
+            key.equals("x-platform", ignoreCase = true) &&
+                value.equals("android_live_tv_v4", ignoreCase = true)
+        }
+
     internal fun withFallbackUserAgent(headers: Map<String, String>): Map<String, String> {
         val updated = LinkedHashMap<String, String>(headers.size + 1)
         headers.forEach { (key, value) ->
@@ -169,6 +176,21 @@ internal object PlayerPlaybackNetworking {
     internal fun isFallbackUserAgentHost(url: String): Boolean {
         val host = url.toHttpUrlOrNull()?.host?.lowercase(Locale.ROOT) ?: return false
         return host in fallbackUaHosts
+    }
+
+    internal fun safeUrlForLogs(url: String): String {
+        val parsed = url.toHttpUrlOrNull() ?: return "<invalid-url>"
+        val builder = parsed.newBuilder()
+        parsed.queryParameterNames
+            .filter { name ->
+                name.equals("content", ignoreCase = true) ||
+                    name.contains("token", ignoreCase = true) ||
+                    name.contains("auth", ignoreCase = true) ||
+                    name.equals("key", ignoreCase = true) ||
+                    name.equals("hash", ignoreCase = true)
+            }
+            .forEach { name -> builder.removeAllQueryParameters(name) }
+        return builder.build().toString()
     }
 
     internal fun rememberFallbackUserAgentHost(url: String) {
@@ -332,6 +354,32 @@ internal object PlayerPlaybackNetworking {
         }
         val proxyHeaders = defaultHeaders.filterKeys { key ->
             !key.equals("Range", ignoreCase = true)
+        }
+        if (isZinaPlayback(proxyHeaders)) {
+            builder
+                .connectTimeout(10, TimeUnit.SECONDS)
+                .readTimeout(15, TimeUnit.SECONDS)
+                .addInterceptor { chain ->
+                    val request = chain.request()
+                    var response = chain.proceed(request)
+                    if (response.code >= 400) {
+                        Log.w(
+                            "ZinaPlayback",
+                            "HTTP ${response.code} url=${safeUrlForLogs(response.request.url.toString())}"
+                        )
+                    }
+                    if (request.method == "GET" && response.code in 500..599) {
+                        response.close()
+                        response = chain.proceed(request)
+                        if (response.code >= 400) {
+                            Log.w(
+                                "ZinaPlayback",
+                                "Retry HTTP ${response.code} url=${safeUrlForLogs(response.request.url.toString())}"
+                            )
+                        }
+                    }
+                    response
+                }
         }
         if (proxyHeaders.isNotEmpty()) {
             builder.addNetworkInterceptor { chain ->

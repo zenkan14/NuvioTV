@@ -50,10 +50,9 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.LiveTv
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.Tv
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -909,7 +908,7 @@ open class MainActivity : ComponentActivity() {
 
                     val startDestination = when {
                         needsExperienceSelection -> Screen.ExperienceModeSelection.route
-                        layoutChosen -> Screen.Home.route
+                        layoutChosen -> Screen.LiveTv.route
                         else -> Screen.LayoutSelection.route
                     }
                     val navController = rememberNavController()
@@ -1120,85 +1119,31 @@ open class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    val rootRoutes = remember(discoverLocation, hideCalendar) {
-                        buildSet {
-                            add(Screen.Home.route)
-                            add(Screen.Search.route)
-                            add(Screen.Library.route)
-                            if (!hideCalendar) {
-                                add(Screen.Calendar.route)
-                            }
-                            add(Screen.Settings.route)
-                            if (discoverLocation == DiscoverLocation.IN_SIDEBAR) {
-                                add(Screen.Discover.route)
-                            }
-                        }
+                    val rootRoutes = remember {
+                        setOf(
+                            Screen.LiveTv.route,
+                            Screen.Movies.route,
+                            Screen.Series.route,
+                            Screen.Settings.route
+                        )
                     }
 
-                    val strNavHome = stringResource(R.string.nav_home)
-                    val strNavDiscover = stringResource(R.string.nav_discover)
-                    val strNavSearch = stringResource(R.string.nav_search)
-                    val strNavLibrary = stringResource(R.string.nav_library)
-                    val strNavCalendar = stringResource(R.string.nav_calendar)
+                    val strNavLiveTv = stringResource(R.string.nav_live_tv)
+                    val strNavMovies = stringResource(R.string.nav_movies)
+                    val strNavSeries = stringResource(R.string.nav_series)
                     val strNavSettings = stringResource(R.string.nav_settings)
                     val drawerItems = remember(
-                        strNavHome,
-                        strNavDiscover,
-                        strNavSearch,
-                        strNavLibrary,
-                        strNavCalendar,
+                        strNavLiveTv,
+                        strNavMovies,
+                        strNavSeries,
                         strNavSettings,
-                        discoverLocation,
-                        hideCalendar
                     ) {
-                        buildList {
-                            add(
-                                DrawerItem(
-                                    route = Screen.Home.route,
-                                    label = strNavHome,
-                                    icon = Icons.Default.Home
-                                )
-                            )
-                            if (discoverLocation == DiscoverLocation.IN_SIDEBAR) {
-                                add(
-                                    DrawerItem(
-                                        route = Screen.Discover.route,
-                                        label = strNavDiscover,
-                                        icon = Icons.Default.Explore
-                                    )
-                                )
-                            }
-                            add(
-                                DrawerItem(
-                                    route = Screen.Search.route,
-                                    label = strNavSearch,
-                                    iconRes = R.raw.sidebar_search
-                                )
-                            )
-                            add(
-                                DrawerItem(
-                                    route = Screen.Library.route,
-                                    label = strNavLibrary,
-                                    iconRes = R.raw.sidebar_library
-                                )
-                            )
-                            if (!hideCalendar) {
-                                add(
-                                    DrawerItem(
-                                        route = Screen.Calendar.route,
-                                        label = strNavCalendar,
-                                        icon = Icons.Default.CalendarMonth
-                                    )
-                                )
-                            }
-                            add(
-                                DrawerItem(
-                                    route = Screen.Settings.route,
-                                    label = strNavSettings,
-                                    iconRes = R.raw.sidebar_settings
-                                )
-                            )
-                        }
+                        listOf(
+                            DrawerItem(Screen.LiveTv.route, strNavLiveTv, icon = Icons.Default.LiveTv),
+                            DrawerItem(Screen.Movies.route, strNavMovies, icon = Icons.Default.Movie),
+                            DrawerItem(Screen.Series.route, strNavSeries, icon = Icons.Default.Tv),
+                            DrawerItem(Screen.Settings.route, strNavSettings, iconRes = R.raw.sidebar_settings)
+                        )
                     }
                     val selectedDrawerRoute = drawerItems.firstOrNull { item ->
                         currentRoute == item.route || currentRoute?.startsWith("${item.route}/") == true

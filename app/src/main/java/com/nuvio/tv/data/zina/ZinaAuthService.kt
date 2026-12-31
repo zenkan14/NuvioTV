@@ -5,17 +5,31 @@ import com.nuvio.tv.BuildConfig
 import com.nuvio.tv.data.local.ZinaDevicePreferences
 import kotlinx.coroutines.flow.first
 import okhttp3.ResponseBody
-import retrofit2.Response
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.util.zip.GZIPInputStream
 import javax.inject.Inject
 import javax.inject.Singleton
+
+internal data class ZinaAuthExchange(
+    val httpCode: Int,
+    val httpSuccessful: Boolean,
+    val body: String?,
+    val macAddress: String,
+    val headers: Map<String, String>
+)
 
 @Singleton
 class ZinaAuthService @Inject constructor(
     private val preferences: ZinaDevicePreferences,
     private val api: ZinaAuthApi
 ) {
-    suspend fun login(parameters: Map<String, String> = emptyMap()): Response<ResponseBody> {
+    internal suspend fun authenticate(parameters: Map<String, String> = emptyMap()): ZinaAuthExchange {
         val macAddress = preferences.resolvedMacAddress.first()
+        val normalizedMac = MacAddress.normalize(macAddress)
+            ?: throw IllegalStateException("Resolved Zina MAC address is not valid.")
+        val headers = zinaRequestHeaders(normalizedMac)
         val authenticationParameters = LinkedHashMap(parameters)
         BuildConfig.ZINA_API_HASH.takeIf(String::isNotBlank)?.let {
             authenticationParameters["hash"] = it
@@ -23,22 +37,104 @@ class ZinaAuthService @Inject constructor(
         BuildConfig.ZINA_API_KEY.takeIf(String::isNotBlank)?.let {
             authenticationParameters["key"] = it
         }
-        return api.login(
+        val response = api.login(
             parameters = zinaLoginParameters(
                 parameters = authenticationParameters,
-                resolvedMacAddress = macAddress,
+                resolvedMacAddress = normalizedMac,
                 deviceModel = Build.MODEL,
                 apiLevel = Build.VERSION.SDK_INT.toString()
             ),
-            userId = MacAddress.normalize(macAddress)
-                ?: throw IllegalStateException("Resolved Zina MAC address is not valid."),
+            userAgent = headers.getValue("User-Agent"),
+            acceptEncoding = ZINA_ACCEPT_ENCODING,
+            host = ZINA_LOGIN_HOST,
+            connection = ZINA_CONNECTION,
+            userId = normalizedMac,
             platform = ZINA_PLATFORM,
             appAuthToken = BuildConfig.ZINA_APP_AUTH_TOKEN.takeIf(String::isNotBlank)
         )
+        val responseBody = if (response.isSuccessful) response.body() else response.errorBody()
+        val contentEncoding = response.headers()["Content-Encoding"]
+        val body = responseBody?.use { it.readUtf8(contentEncoding) }
+        return ZinaAuthExchange(
+            httpCode = response.code(),
+            httpSuccessful = response.isSuccessful,
+            body = body,
+            macAddress = normalizedMac,
+            headers = headers
+        )
+    }
+
+    suspend fun fetchContent(url: String, headers: Map<String, String>): ZinaFetchedResponse {
+        require(isHttpUrl(url)) { "Zina content links must use HTTP or HTTPS." }
+        val userId = MacAddress.normalize(headers["x-user-id"])
+            ?: throw IllegalArgumentException("Zina request headers are missing a valid MAC address.")
+        require(userId == headers["x-user-id"]) {
+            "Zina request MAC address must use normalized lowercase compact form."
+        }
+        val response = api.fetchContent(
+            url = url,
+            userAgent = headers["User-Agent"].orEmpty(),
+            acceptEncoding = ZINA_ACCEPT_ENCODING,
+            connection = ZINA_CONNECTION,
+            userId = userId,
+            platform = ZINA_PLATFORM,
+            appAuthToken = BuildConfig.ZINA_APP_AUTH_TOKEN.takeIf(String::isNotBlank)
+        )
+        val responseBody = if (response.isSuccessful) response.body() else response.errorBody()
+        val body = responseBody?.use { it.readUtf8(response.headers()["Content-Encoding"]) }
+        return ZinaFetchedResponse(response.code(), body)
     }
 }
 
-internal const val ZINA_PLATFORM = "android_shark_tv_v4"
+internal data class ZinaFetchedResponse(
+    val httpCode: Int,
+    val body: String?
+)
+
+internal const val ZINA_PLATFORM = "android_live_tv_v4"
+internal const val ZINA_API_BASE_URL = "http://login.zina.tv/api/v4/"
+internal const val ZINA_LOGIN_HOST = "login.zina.tv"
+internal const val ZINA_CONNECTION = "Keep-Alive"
+internal const val ZINA_ACCEPT_ENCODING = "gzip"
+
+internal fun zinaRequestHeaders(macAddress: String): Map<String, String> {
+    val normalizedMac = MacAddress.normalize(macAddress)
+        ?: throw IllegalArgumentException("MAC address must contain exactly six hexadecimal octets.")
+    return buildMap {
+        put("User-Agent", zinaUserAgent())
+        put("x-platform", ZINA_PLATFORM)
+        put("x-user-id", normalizedMac)
+        BuildConfig.ZINA_APP_AUTH_TOKEN.takeIf(String::isNotBlank)?.let {
+            put("x-app-auth-token", it)
+        }
+    }
+}
+
+internal fun zinaUserAgent(
+    androidRelease: String = Build.VERSION.RELEASE,
+    deviceModel: String = Build.MODEL,
+    buildId: String = Build.ID
+): String = "Dalvik/2.1.0 (Linux; U; Android $androidRelease; $deviceModel Build/$buildId)"
+
+internal fun isHttpUrl(url: String): Boolean =
+    url.startsWith("http://", ignoreCase = true) || url.startsWith("https://", ignoreCase = true)
+
+internal fun ResponseBody.readUtf8(contentEncoding: String?): String {
+    val bytes = byteStream().use { it.readBytes() }
+    return decodeZinaBody(bytes, contentEncoding)
+}
+
+internal fun decodeZinaBody(bytes: ByteArray, contentEncoding: String?): String {
+    if (!contentEncoding.orEmpty().contains("gzip", ignoreCase = true)) {
+        return bytes.toString(Charsets.UTF_8)
+    }
+    return GZIPInputStream(ByteArrayInputStream(bytes)).use { gzip ->
+        ByteArrayOutputStream().use { output ->
+            gzip.copyTo(output)
+            output.toByteArray().toString(Charsets.UTF_8)
+        }
+    }
+}
 
 internal fun zinaLoginParameters(
     parameters: Map<String, String>,

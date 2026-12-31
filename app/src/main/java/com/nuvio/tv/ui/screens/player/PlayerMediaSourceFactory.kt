@@ -225,6 +225,21 @@ internal class PlayerMediaSourceFactory(private val context: Context) {
         )
         val isHls = resolvedMimeType == MimeTypes.APPLICATION_M3U8
         val isDash = resolvedMimeType == MimeTypes.APPLICATION_MPD
+        if (PlayerPlaybackNetworking.isZinaPlayback(sanitizedHeaders)) {
+            val streamType = when (resolvedMimeType) {
+                MimeTypes.APPLICATION_M3U8 -> "HLS"
+                MimeTypes.APPLICATION_MPD -> "DASH"
+                MimeTypes.VIDEO_MP2T -> "MPEG-TS"
+                MimeTypes.VIDEO_MP4,
+                MimeTypes.VIDEO_MATROSKA,
+                MimeTypes.VIDEO_AVI -> "VOD"
+                else -> "progressive/unknown"
+            }
+            Log.i(
+                LOG_TAG,
+                "Zina stream type=$streamType url=${PlayerPlaybackNetworking.safeUrlForLogs(url)}"
+            )
+        }
         val httpDataSourceFactory = if (isHls || isDash) {
             val adaptiveFactory = DefaultDataSource.Factory(
                 context,
@@ -999,6 +1014,7 @@ internal class PlayerMediaSourceFactory(private val context: Context) {
             when (type?.trim()?.lowercase(Locale.US)) {
                 "hls", "m3u8" -> MimeTypes.APPLICATION_M3U8
                 "dash", "mpd" -> MimeTypes.APPLICATION_MPD
+                "ts", "mpegts", "mpeg-ts", "transport_stream" -> MimeTypes.VIDEO_MP2T
                 else -> null
             }
 
@@ -1012,6 +1028,15 @@ internal class PlayerMediaSourceFactory(private val context: Context) {
                 ?: inferAdaptiveMimeTypeFromPath(url)
             if (adaptiveMime != null) {
                 return adaptiveMime
+            }
+
+            if (declaredType.equals("live", ignoreCase = true) ||
+                declaredType.equals("live_tv", ignoreCase = true)
+            ) {
+                return inferMimeTypeFromResponseHeaders(responseHeaders)
+                    ?: inferMimeTypeFromPath(filename)
+                    ?: inferMimeTypeFromPath(url)
+                    ?: MimeTypes.VIDEO_MP2T
             }
 
             return mimeTypeFromDeclaredType(declaredType)
@@ -1046,6 +1071,8 @@ internal class PlayerMediaSourceFactory(private val context: Context) {
 
                 "video/webm",
                 "audio/webm" -> MimeTypes.VIDEO_WEBM
+                "video/mp2t",
+                "video/mpegts" -> MimeTypes.VIDEO_MP2T
 
                 "video/x-matroska",
                 "audio/x-matroska",

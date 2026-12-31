@@ -45,19 +45,14 @@ class ZinaAuthSettingsViewModel @Inject constructor(
                 )
             }
             try {
-                val response = zinaAuthService.login()
-                val responseBody = if (response.isSuccessful) {
-                    response.body()?.string()
-                } else {
-                    response.errorBody()?.string()
-                }
-                val accountDetails = ZinaAccountDetailsParser.parse(responseBody, moshi)
-                val authenticated = response.isSuccessful && accountDetails?.isAuthenticated == true
+                val response = zinaAuthService.authenticate()
+                val accountDetails = ZinaAccountDetailsParser.parse(response.body, moshi)
+                val authenticated = response.httpSuccessful && accountDetails?.isAuthenticated == true
                 _uiState.update {
                     it.copy(
                         isConnecting = false,
                         responseSuccessful = authenticated,
-                        responseCode = response.code(),
+                        responseCode = response.httpCode,
                         serverMessage = accountDetails?.message,
                         accountDetails = accountDetails,
                         failed = !authenticated

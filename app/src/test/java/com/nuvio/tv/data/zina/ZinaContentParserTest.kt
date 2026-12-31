@@ -1,0 +1,116 @@
+package com.nuvio.tv.data.zina
+
+import com.squareup.moshi.Moshi
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.ByteArrayOutputStream
+import java.util.zip.GZIPOutputStream
+
+class ZinaContentParserTest {
+    private val moshi = Moshi.Builder().build()
+
+    @Test
+    fun parsesActiveLoginMetadataLiveCategoriesAndVodHomeLinks() {
+        val payload = ZinaContentParser.parseLoginPayload(
+            """
+                {
+                  "status": 1,
+                  "message": "Active",
+                  "start_date": "2024-01-01",
+                  "expire_date": "2025-01-01",
+                  "user_code": "1234567890",
+                  "data": {
+                    "category": [{
+                      "id": "10",
+                      "name": "News",
+                      "countStreamOn": "4",
+                      "download": "http://stream.example/content/category?content=abc",
+                      "icon": "http://cdn.example/news.png"
+                    }],
+                    "movie": {
+                      "movie-list": "http://stream.example/content/movie?content=def",
+                      "movie-home": [{"name": "Popular", "link": "http://stream.example/content/list?content=ghi"}]
+                    },
+                    "series": {
+                      "series-list": "http://stream.example/content/series?content=jkl",
+                      "series-home": [{"name": "Drama", "link": "http://stream.example/content/list?content=mno"}]
+                    }
+                  }
+                }
+            """.trimIndent(),
+            moshi
+        )
+
+        assertTrue(payload?.account?.isAuthenticated == true)
+        assertEquals("1234567890", payload?.account?.activeCode)
+        assertEquals("2024-01-01", payload?.account?.startDate)
+        assertEquals("2025-01-01", payload?.account?.expireDate)
+        assertEquals("4", payload?.categories?.singleOrNull()?.count?.toString())
+        assertEquals("http://stream.example/content/category?content=abc", payload?.categories?.singleOrNull()?.downloadUrl)
+        assertEquals("http://stream.example/content/movie?content=def", payload?.movies?.listUrl)
+        assertEquals("Popular", payload?.movies?.homeItems?.singleOrNull()?.title)
+        assertEquals("Drama", payload?.series?.homeItems?.singleOrNull()?.title)
+    }
+
+    @Test
+    fun inactiveLoginDoesNotBecomeAnActivePayload() {
+        val payload = ZinaContentParser.parseLoginPayload(
+            """{"status":"0","message":"Inactive","data":{"category":[{"id":"1","name":"News"}]}}""",
+            moshi
+        )
+
+        assertFalse(payload?.account?.isAuthenticated == true)
+    }
+
+    @Test
+    fun parsesJsonChannelsAndTokenizedListEntriesSeparately() {
+        val entries = ZinaContentParser.parseContentPage(
+            """
+                {"data":[
+                  {"channel_name":"News HD","channel_url":"http://cdn.example/live.ts"},
+                  {"name":"Sports","link":"http://stream-v2.bln-cv.com/content/category?content=token"}
+                ]}
+            """.trimIndent(),
+            moshi,
+            "Channels"
+        )
+
+        assertEquals(2, entries.size)
+        assertEquals("http://cdn.example/live.ts", entries[0].streamUrl)
+        assertEquals("http://stream-v2.bln-cv.com/content/category?content=token", entries[1].nextPageUrl)
+        assertNull(entries[1].streamUrl)
+    }
+
+    @Test
+    fun parsesM3uNamesAndSafelyDecodesEncodedUrls() {
+        val entries = ZinaContentParser.parseContentPage(
+            "#EXTM3U\n#EXTINF:-1 tvg-name=\"City TV\",City TV\nhttps%3A%2F%2Fcdn.example%2Flive.m3u8",
+            moshi,
+            "Channels"
+        )
+
+        assertEquals(1, entries.size)
+        assertEquals("City TV", entries.single().title)
+        assertEquals("https://cdn.example/live.m3u8", entries.single().streamUrl)
+    }
+
+    @Test
+    fun customTokenAlphabetDecodesBytesWithoutTryingToDecrypt() {
+        assertEquals(listOf(0xfb.toByte(), 0xff.toByte()), ZinaTokenDecoder.decodeCustomBase64("._8-")?.toList())
+        assertNull(ZinaTokenDecoder.decodeContentToken("._8-"))
+    }
+
+    @Test
+    fun decompressesGzipResponseBodiesAsUtf8() {
+        val source = """{"status":"1","message":"ok"}""".toByteArray(Charsets.UTF_8)
+        val compressed = ByteArrayOutputStream().apply {
+            GZIPOutputStream(this).use { it.write(source) }
+        }.toByteArray()
+
+        assertEquals(source.toString(Charsets.UTF_8), decodeZinaBody(compressed, "gzip"))
+        assertEquals(source.toString(Charsets.UTF_8), decodeZinaBody(source, null))
+    }
+}

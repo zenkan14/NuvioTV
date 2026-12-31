@@ -114,7 +114,7 @@ private suspend fun PlayerRuntimeController.resolveCurrentStreamMimeType(
     currentStreamMimeType?.let { resolvedMimeType ->
         Log.d(
             PlayerRuntimeController.TAG,
-            "Resolved stream mimeType=$resolvedMimeType for url=$url"
+            "Resolved stream mimeType=$resolvedMimeType for url=${PlayerPlaybackNetworking.safeUrlForLogs(url)}"
         )
         return
     }
@@ -126,7 +126,7 @@ private suspend fun PlayerRuntimeController.resolveCurrentStreamMimeType(
     )
     Log.d(
         PlayerRuntimeController.TAG,
-        "Resolved stream mimeType=${currentStreamMimeType ?: "unknown"} for url=$url"
+        "Resolved stream mimeType=${currentStreamMimeType ?: "unknown"} for url=${PlayerPlaybackNetworking.safeUrlForLogs(url)}"
     )
 }
 
@@ -279,6 +279,12 @@ internal fun PlayerRuntimeController.initializePlayer(
             if (clearKeysNeedExoPlayer) effectiveInternalPlayerEngine = InternalPlayerEngine.EXOPLAYER
             if (effectiveInternalPlayerEngine == InternalPlayerEngine.AUTO) {
                 effectiveInternalPlayerEngine = resolveAutoInternalPlayerEngine()
+            }
+            if (PlayerPlaybackNetworking.isZinaPlayback(currentHeaders) &&
+                effectiveInternalPlayerEngine != InternalPlayerEngine.EXOPLAYER
+            ) {
+                Log.i(PlayerRuntimeController.TAG, "Zina playback uses the integrated Media3 ExoPlayer")
+                effectiveInternalPlayerEngine = InternalPlayerEngine.EXOPLAYER
             }
             runtimeInternalPlayerEngineOverride = overrideInternalPlayerEngine
             if (overrideInternalPlayerEngine == null && playerSettings.internalPlayerEngine == InternalPlayerEngine.AUTO) {
@@ -1589,6 +1595,15 @@ internal fun PlayerRuntimeController.initializePlayer(
                         if (isReleasingPlayer && error.errorCode == PlaybackException.ERROR_CODE_TIMEOUT) return
                         cancelFirstFrameWatchdog()
                         val detailedError = error.toDisplayMessage(context)
+                        if (PlayerPlaybackNetworking.isZinaPlayback(currentHeaders)) {
+                            val responseCode = error.findInvalidResponseCodeException()?.responseCode
+                            Log.e(
+                                PlayerRuntimeController.TAG,
+                                "Zina playback failed type=${currentStreamMimeType ?: "unknown"} " +
+                                    "httpStatus=${responseCode ?: "unknown"} errorCode=${error.errorCode} " +
+                                    "url=${PlayerPlaybackNetworking.safeUrlForLogs(currentStreamUrl)}"
+                            )
+                        }
                         val audioDrmFailure = error.isAudioDrmFailure() &&
                             !isAudioDisabledForCurrentPlayback
                         if (returnToFeatureAfterExtraFailure(detailedError)) return
