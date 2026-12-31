@@ -43,6 +43,11 @@ private data class ZinaCatalogPage(
     val entries: List<ZinaCatalogEntry>
 )
 
+internal fun initialLiveCategory(categories: List<ZinaCategory>): ZinaCategory? =
+    categories.firstOrNull { it.downloadUrl != null && (it.count ?: 0) > 0 }
+        ?: categories.firstOrNull { it.downloadUrl != null && it.count == null }
+        ?: categories.firstOrNull { it.downloadUrl != null }
+
 @HiltViewModel
 internal class ZinaCatalogViewModel @Inject constructor(
     private val repository: ZinaCatalogRepository
@@ -179,7 +184,7 @@ internal class ZinaCatalogViewModel @Inject constructor(
     }
 
     private suspend fun loadLiveCategories(session: ZinaCatalogSession, generation: Int) {
-        val firstCategory = session.categories.firstOrNull { it.downloadUrl != null }
+        val firstCategory = initialLiveCategory(session.categories)
         if (firstCategory == null) {
             _uiState.update {
                 it.copy(
