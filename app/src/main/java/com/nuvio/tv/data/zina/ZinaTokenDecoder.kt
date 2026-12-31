@@ -10,7 +10,7 @@ import javax.crypto.spec.SecretKeySpec
 
 internal object ZinaTokenDecoder {
     fun decodeContentToken(token: String): String? {
-        val encoded = decodeCustomBase64(token) ?: return null
+        val encoded = decodeTokenBytes(token) ?: return null
         val keyText = BuildConfig.ZINA_TOKEN_AES_KEY.trim()
         val ivText = BuildConfig.ZINA_TOKEN_AES_IV.trim()
         if (keyText.isEmpty() || ivText.isEmpty()) return null
@@ -30,6 +30,29 @@ internal object ZinaTokenDecoder {
         return plaintext.toString(StandardCharsets.UTF_8)
             .trimEnd('\u0000')
             .takeIf(String::isNotBlank)
+    }
+
+    internal fun decodeTokenBytes(token: String): ByteArray? {
+        val normalized = token.filterNot { it.isWhitespace() }
+        if (normalized.isEmpty()) return null
+        val custom = normalized
+            .replace('.', '+')
+            .replace('_', '/')
+            .replace('-', '=')
+            .let { it + "=".repeat((4 - it.length % 4) % 4) }
+        val candidates = listOf(
+            { Base64.getDecoder().decode(normalized) },
+            { Base64.getUrlDecoder().decode(normalized) },
+            { Base64.getDecoder().decode(custom) }
+        )
+        for (decode in candidates) {
+            try {
+                return decode()
+            } catch (_: IllegalArgumentException) {
+                continue
+            }
+        }
+        return null
     }
 
     internal fun decodeCustomBase64(token: String): ByteArray? {

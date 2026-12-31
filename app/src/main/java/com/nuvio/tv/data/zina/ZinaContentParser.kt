@@ -4,7 +4,6 @@ import com.squareup.moshi.JsonDataException
 import com.squareup.moshi.Moshi
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.io.IOException
-import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
 import java.util.Base64
 
@@ -42,13 +41,29 @@ internal object ZinaContentParser {
     fun parseLoginPayload(body: String?, moshi: Moshi): ZinaLoginPayload? {
         if (body.isNullOrBlank()) return null
         val root = parseJson(body, moshi) as? Map<*, *> ?: return null
-        val data = root["data"] as? Map<*, *> ?: root
+        val data = when (val value = root["data"]) {
+            is Map<*, *> -> value
+            is String -> parseJson(value, moshi) as? Map<*, *>
+            else -> null
+        } ?: root
         val account = ZinaAccountDetailsParser.parse(body, moshi) ?: return null
         return ZinaLoginPayload(
             account = account,
-            categories = parseCategories(data["category"] ?: root["category"]),
-            movies = parseVodSection(data["movie"] ?: root["movie"]),
-            series = parseVodSection(data["series"] ?: root["series"])
+            categories = parseCategories(
+                data.firstValue("category", "categories", "live_tv", "live", "channels")
+                    ?: root.firstValue("category", "categories"),
+                moshi
+            ),
+            movies = parseVodSection(
+                data.firstValue("movie", "movies", "movie_list", "movie_list_url")
+                    ?: root.firstValue("movie", "movies", "movie_list", "movie_list_url"),
+                moshi
+            ),
+            series = parseVodSection(
+                data.firstValue("series", "tv_series", "series_list", "series_list_url")
+                    ?: root.firstValue("series", "tv_series", "series_list", "series_list_url"),
+                moshi
+            )
         )
     }
 
@@ -61,7 +76,7 @@ internal object ZinaContentParser {
         val json = parseJson(trimmed, moshi)
         if (json != null) {
             val results = ArrayList<ZinaCatalogEntry>()
-            collectEntries(json, results)
+            collectEntries(json, results, moshi)
             val distinct = results.distinctBy {
                 "${it.title}\u0000${it.streamUrl.orEmpty()}\u0000${it.nextPageUrl.orEmpty()}"
             }
@@ -86,8 +101,8 @@ internal object ZinaContentParser {
         null
     }
 
-    private fun parseCategories(value: Any?): List<ZinaCategory> =
-        (value as? List<*>)?.mapNotNull { item ->
+    private fun parseCategories(value: Any?, moshi: Moshi): List<ZinaCategory> = when (value) {
+        is List<*> -> value.mapNotNull { item ->
             val map = item as? Map<*, *> ?: return@mapNotNull null
             val id = map.firstString("id", "category_id", "categoryId") ?: return@mapNotNull null
             val name = map.firstString("name", "title", "category_name") ?: return@mapNotNull null
@@ -101,21 +116,38 @@ internal object ZinaContentParser {
                     ?.takeIf(::isHttpUrl),
                 iconUrl = map.firstString("icon", "image", "logo")
             )
-        }.orEmpty()
+        }
+        is Map<*, *> -> parseCategories(value.firstValue("items", "list", "data", "category", "categories"), moshi)
+        is String -> parseJson(value, moshi)?.let { parseCategories(it, moshi) }.orEmpty()
+        else -> emptyList()
+    }
 
-    private fun parseVodSection(value: Any?): ZinaVodSection {
-        val map = value as? Map<*, *> ?: return ZinaVodSection(null, parseEntries(value))
-        val listValue = map["movie-list"] ?: map["series-list"] ?: map["list"]
-        val homeValue = map["movie-home"] ?: map["series-home"] ?: map["home"]
+    private fun parseVodSection(value: Any?, moshi: Moshi): ZinaVodSection {
+        val map = value as? Map<*, *>
+        if (map == null) {
+            val listUrl = (value as? String)?.let(::endpointUrl)
+            return ZinaVodSection(
+                listUrl = listUrl,
+                homeItems = if (listUrl == null) parseEntries(value, moshi) else emptyList()
+            )
+        }
+        val listValue = map.firstValue(
+            "movie-list", "movie_list", "movieList",
+            "series-list", "series_list", "seriesList", "list"
+        )
+        val homeValue = map.firstValue(
+            "movie-home", "movie_home", "movieHome",
+            "series-home", "series_home", "seriesHome", "home", "categories"
+        )
         val listUrl = endpointUrl(listValue)
         val listEntries = if (listValue is List<*> || listValue is Map<*, *>) {
-            parseEntries(listValue)
+            parseEntries(listValue, moshi)
         } else {
             emptyList()
         }
         return ZinaVodSection(
             listUrl = listUrl,
-            homeItems = (parseEntries(homeValue) + listEntries).distinctBy {
+            homeItems = (parseEntries(homeValue, moshi) + listEntries).distinctBy {
                 "${it.title}\u0000${it.streamUrl.orEmpty()}\u0000${it.nextPageUrl.orEmpty()}"
             }
         )
@@ -128,23 +160,29 @@ internal object ZinaContentParser {
         else -> null
     }
 
-    private fun parseEntries(value: Any?): List<ZinaCatalogEntry> {
+    private fun parseEntries(value: Any?, moshi: Moshi): List<ZinaCatalogEntry> {
         val entries = ArrayList<ZinaCatalogEntry>()
-        collectEntries(value, entries)
+        collectEntries(value, entries, moshi)
         return entries.distinctBy {
             "${it.title}\u0000${it.streamUrl.orEmpty()}\u0000${it.nextPageUrl.orEmpty()}"
         }
     }
 
-    private fun collectEntries(value: Any?, output: MutableList<ZinaCatalogEntry>) {
+    private fun collectEntries(value: Any?, output: MutableList<ZinaCatalogEntry>, moshi: Moshi) {
         when (value) {
             is Map<*, *> -> {
                 entryFrom(value)?.let(output::add)
                 value.values.forEach { child ->
-                    if (child is Map<*, *> || child is List<*>) collectEntries(child, output)
+                    collectEntries(child, output, moshi)
                 }
             }
-            is List<*> -> value.forEach { collectEntries(it, output) }
+            is List<*> -> value.forEach { collectEntries(it, output, moshi) }
+            is String -> {
+                val trimmed = value.trim()
+                if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+                    parseJson(trimmed, moshi)?.let { collectEntries(it, output, moshi) }
+                }
+            }
         }
     }
 
@@ -154,7 +192,12 @@ internal object ZinaContentParser {
             "channel_name", "name", "title", "movie_name", "series_name", "episode_name", "label"
         )
         val image = map.firstString("icon", "image", "poster", "thumbnail", "logo", "cover")
-        val urlKeys = listOf("stream_url", "play_url", "channel_url", "url", "stream", "file", "source", "link", "download")
+        val urlKeys = listOf(
+            "stream_url", "streamUrl", "play_url", "playUrl",
+            "channel_url", "channelUrl", "movie_url", "movieUrl",
+            "series_url", "seriesUrl", "episode_url", "episodeUrl",
+            "url", "stream", "file", "source", "link", "download", "download_url"
+        )
         var streamUrl: String? = null
         var nextPageUrl: String? = null
         for (key in urlKeys) {
@@ -230,7 +273,7 @@ internal object ZinaContentParser {
         candidates += raw.trim().trim('"', '\'')
         if (raw.contains('%')) {
             try {
-                candidates += URLDecoder.decode(raw, StandardCharsets.UTF_8.name()).trim()
+                candidates += decodeQueryComponentPreservingPlus(raw).trim()
             } catch (_: IllegalArgumentException) {
                 // Malformed percent escapes are ignored; the original value is still checked.
             }
@@ -247,6 +290,7 @@ internal object ZinaContentParser {
         if (value.startsWith("http", ignoreCase = true) || value.length < 12) return null
         val decoders = listOf<(String) -> ByteArray>(
             { Base64.getUrlDecoder().decode(it) },
+            { Base64.getDecoder().decode(it) },
             { Base64.getDecoder().decode(it.replace('.', '+').replace('_', '/').replace('-', '=')) }
         )
         for (decode in decoders) {
@@ -291,6 +335,9 @@ internal object ZinaContentParser {
         }
         return null
     }
+
+    private fun Map<*, *>.firstValue(vararg keys: String): Any? =
+        keys.firstNotNullOfOrNull { this[it] }
 
     private fun Any?.toIntOrNull(): Int? = when (this) {
         is Number -> toInt()

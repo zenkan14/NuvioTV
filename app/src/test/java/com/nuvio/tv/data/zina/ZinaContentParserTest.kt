@@ -138,6 +138,61 @@ class ZinaContentParserTest {
     }
 
     @Test
+    fun parsesContentWhenTheApiWrapsJsonInsideStringFields() {
+        val nestedLoginData = """
+            {
+              "categories": [{"id":"1","name":"News","download":"http://stream.example/news"}],
+              "movies": {
+                "movie_list": "http://stream.example/get-download-link/v6/movie",
+                "movie_home": [{"name":"Popular","link":"http://stream.example/content/list?content=abc"}]
+              }
+            }
+        """.trimIndent()
+        val login = ZinaContentParser.parseLoginPayload(
+            """{"status":1,"data":${moshi.adapter(String::class.java).toJson(nestedLoginData)}}""",
+            moshi
+        )
+        assertEquals("News", login?.categories?.singleOrNull()?.name)
+        assertEquals(
+            "http://stream.example/get-download-link/v6/movie",
+            login?.movies?.listUrl
+        )
+        assertEquals("Popular", login?.movies?.homeItems?.singleOrNull()?.title)
+
+        val nestedPage = """[{"channel_name":"News HD","stream_url":"http://cdn.example/news.ts"}]"""
+        val page = ZinaContentParser.parseContentPage(
+            """{"data":${moshi.adapter(String::class.java).toJson(nestedPage)}}""",
+            moshi,
+            "Live TV"
+        )
+        assertEquals("News HD", page.single().title)
+        assertEquals("http://cdn.example/news.ts", page.single().streamUrl)
+    }
+
+    @Test
+    fun parsesStandardAndUrlSafeBase64TokensWithoutLosingTheirAlphabet() {
+        val bytes = byteArrayOf(0xfb.toByte(), 0xff.toByte(), 0xef.toByte())
+        val standard = java.util.Base64.getEncoder().encodeToString(bytes)
+        val urlSafe = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+
+        assertEquals(bytes.toList(), ZinaTokenDecoder.decodeTokenBytes(standard)?.toList())
+        assertEquals(bytes.toList(), ZinaTokenDecoder.decodeTokenBytes(urlSafe)?.toList())
+        assertEquals(
+            listOf(0xfb.toByte(), 0xff.toByte()),
+            ZinaTokenDecoder.decodeTokenBytes("._8-")?.toList()
+        )
+        assertEquals(bytes.toList(), ZinaTokenDecoder.decodeCustomBase64("._8-")?.toList())
+    }
+
+    @Test
+    fun queryTokenDecodingPreservesLiteralPlusCharacters() {
+        assertEquals(
+            "YWJj+def/==",
+            decodeQueryComponentPreservingPlus("YWJj+def%2F==")
+        )
+    }
+
+    @Test
     fun parsesM3uNamesAndSafelyDecodesEncodedUrls() {
         val entries = ZinaContentParser.parseContentPage(
             "#EXTM3U\n#EXTINF:-1 tvg-name=\"City TV\",City TV\nhttps%3A%2F%2Fcdn.example%2Flive.m3u8",

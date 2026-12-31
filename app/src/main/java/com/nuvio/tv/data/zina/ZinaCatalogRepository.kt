@@ -76,7 +76,7 @@ internal class ZinaCatalogRepository @Inject constructor(
                 null
             } else {
                 try {
-                    URLDecoder.decode(component.substring(separator + 1), StandardCharsets.UTF_8.name())
+                    decodeQueryComponentPreservingPlus(component.substring(separator + 1))
                 } catch (_: IllegalArgumentException) {
                     null
                 }
@@ -84,3 +84,6 @@ internal class ZinaCatalogRepository @Inject constructor(
         }
     }
 }
+
+internal fun decodeQueryComponentPreservingPlus(value: String): String =
+    URLDecoder.decode(value.replace("+", "%2B"), StandardCharsets.UTF_8.name())
