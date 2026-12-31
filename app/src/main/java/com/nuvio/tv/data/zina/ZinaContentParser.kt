@@ -283,7 +283,11 @@ internal object ZinaContentParser {
 
     private fun Any?.toIntOrNull(): Int? = when (this) {
         is Number -> toInt()
-        is String -> trim().toIntOrNull()
+        is String -> try {
+            java.lang.Integer.parseInt(trim())
+        } catch (_: NumberFormatException) {
+            null
+        }
         else -> null
     }
 }
