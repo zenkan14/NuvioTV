@@ -36,7 +36,7 @@ internal object ZinaAccountDetailsParser {
         val details = ZinaAccountDetails(
             status = candidates.firstString("status"),
             message = candidates.firstString("message"),
-            activeCode = candidates.firstString("active_code", "activeCode", "key_login"),
+            activeCode = candidates.firstString("active_code", "activeCode", "user_code"),
             startDate = candidates.firstString("start_date", "startDate", "activation_date", "start"),
             expireDate = candidates.firstString(
                 "expire_date",

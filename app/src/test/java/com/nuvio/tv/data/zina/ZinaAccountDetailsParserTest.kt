@@ -11,15 +11,25 @@ class ZinaAccountDetailsParserTest {
     @Test
     fun parsesAccountDetailsFromSuccessfulResponse() {
         val details = ZinaAccountDetailsParser.parse(
-            """{"status":1,"message":"Active","key_login":"ZEN-123","start_date":"2025-01-02","expire_date":"2026-01-02"}""",
+            """{"status":1,"message":"Active","user_code":"1234567890","key_login":"opaque-login-token","start_date":"2025-01-02","expire_date":"2026-01-02"}""",
             moshi
         )
 
         assertEquals("1", details?.status)
         assertEquals("Active", details?.message)
-        assertEquals("ZEN-123", details?.activeCode)
+        assertEquals("1234567890", details?.activeCode)
         assertEquals("2025-01-02", details?.startDate)
         assertEquals("2026-01-02", details?.expireDate)
+    }
+
+    @Test
+    fun doesNotTreatLoginKeyAsTheActiveCode() {
+        val details = ZinaAccountDetailsParser.parse(
+            """{"status":1,"key_login":"opaque-login-token"}""",
+            moshi
+        )
+
+        assertNull(details?.activeCode)
     }
 
     @Test
