@@ -10,6 +10,7 @@ class ZinaAuthServiceTest {
         assertEquals("aabbccddeeff", MacAddress.normalize(" aa:bb:cc:dd:ee:ff "))
         assertEquals("aabbccddeeff", MacAddress.normalize("AABBCCDDEEFF"))
         assertEquals("aabbccddeeff", MacAddress.normalize("aa-bb-cc-dd-ee-ff"))
+        assertEquals("AA:BB:CC:DD:EE:FF", MacAddress.display("aabbccddeeff"))
         assertNull(MacAddress.normalize("AA:BB:CC:DD:EE"))
         assertNull(MacAddress.normalize("GG:BB:CC:DD:EE:FF"))
     }

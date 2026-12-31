@@ -11,11 +11,11 @@ internal object MacAddress {
     fun normalize(value: String?): String? {
         val uppercase = value?.trim()?.uppercase(Locale.ROOT) ?: return null
         if (!compactFormat.matches(uppercase) && !separatedFormat.matches(uppercase)) return null
-        return uppercase.replace(":", "").replace("-", "")
+        return uppercase.replace(":", "").replace("-", "").lowercase(Locale.ROOT)
     }
 
     fun display(value: String): String =
-        normalize(value)?.chunked(2)?.joinToString(":") ?: value
+        normalize(value)?.uppercase(Locale.ROOT)?.chunked(2)?.joinToString(":") ?: value
 
     fun savedAddresses(serialized: String?, legacyAddress: String?): List<String> {
         val addresses = serialized.orEmpty()
