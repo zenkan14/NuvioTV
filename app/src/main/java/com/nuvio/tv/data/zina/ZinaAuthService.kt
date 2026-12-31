@@ -64,7 +64,7 @@ class ZinaAuthService @Inject constructor(
         )
     }
 
-    suspend fun fetchContent(url: String, headers: Map<String, String>): ZinaFetchedResponse {
+    internal suspend fun fetchContent(url: String, headers: Map<String, String>): ZinaFetchedResponse {
         require(isHttpUrl(url)) { "Zina content links must use HTTP or HTTPS." }
         val userId = MacAddress.normalize(headers["x-user-id"])
             ?: throw IllegalArgumentException("Zina request headers are missing a valid MAC address.")
