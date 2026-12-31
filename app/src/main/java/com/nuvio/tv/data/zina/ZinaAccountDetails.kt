@@ -15,26 +15,19 @@ internal data class ZinaAccountDetails(
 }
 
 internal object ZinaAccountDetailsParser {
-    private val nestedObjectKeys = listOf("data", "account", "result", "user", "details")
+    private val nestedObjectKeys = listOf(
+        "data", "response", "result", "payload", "account", "user", "details"
+    )
 
     fun parse(responseBody: String?, moshi: Moshi): ZinaAccountDetails? {
         if (responseBody.isNullOrBlank()) return null
-        val parsed = try {
-            moshi.adapter(Any::class.java).fromJson(responseBody)
-        } catch (_: IOException) {
-            return null
-        } catch (_: com.squareup.moshi.JsonDataException) {
-            return null
-        }
-        val root = parsed as? Map<*, *> ?: return null
-        val candidates = buildList {
-            add(root)
-            nestedObjectKeys.forEach { key ->
-                (root[key] as? Map<*, *>)?.let(::add)
-            }
-        }
+        val parsed = parseJson(responseBody, moshi)
+        val root = parsed as? Map<*, *>
+            ?: (parsed as? String)?.let { parseJson(it, moshi) as? Map<*, *> }
+            ?: return null
+        val candidates = nestedMaps(root, moshi)
         val details = ZinaAccountDetails(
-            status = candidates.firstString("status"),
+            status = candidates.firstString("status", "login_status", "loginStatus"),
             message = candidates.firstString("message"),
             activeCode = candidates.firstString("active_code", "activeCode", "user_code"),
             startDate = candidates.firstString("start_date", "startDate", "activation_date", "start"),
@@ -56,6 +49,31 @@ internal object ZinaAccountDetailsParser {
         }
     }
 
+    private fun nestedMaps(root: Map<*, *>, moshi: Moshi): List<Map<*, *>> {
+        val candidates = mutableListOf(root)
+        var index = 0
+        while (index < candidates.size && candidates.size < MAX_NESTED_OBJECTS) {
+            val current = candidates[index++]
+            nestedObjectKeys.forEach { key ->
+                val nested = when (val value = current[key]) {
+                    is Map<*, *> -> value
+                    is String -> parseJson(value, moshi) as? Map<*, *>
+                    else -> null
+                }
+                if (nested != null) candidates += nested
+            }
+        }
+        return candidates
+    }
+
+    private fun parseJson(value: String, moshi: Moshi): Any? = try {
+        moshi.adapter(Any::class.java).fromJson(value)
+    } catch (_: IOException) {
+        null
+    } catch (_: com.squareup.moshi.JsonDataException) {
+        null
+    }
+
     private fun List<Map<*, *>>.firstString(vararg keys: String): String? {
         for (candidate in this) {
             for (key in keys) {
@@ -70,4 +88,6 @@ internal object ZinaAccountDetailsParser {
         }
         return null
     }
+
+    private const val MAX_NESTED_OBJECTS = 32
 }

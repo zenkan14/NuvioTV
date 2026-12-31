@@ -40,6 +40,12 @@ class ZinaAuthServiceTest {
     }
 
     @Test
+    fun usesTheOriginalZinaApiHost() {
+        assertEquals("http://online.zina.tv/api/v4/", ZINA_API_BASE_URL)
+        assertEquals("online.zina.tv", ZINA_LOGIN_HOST)
+    }
+
+    @Test
     fun savedMacAddressesPreserveOrderAndMigrateTheLegacyAddress() {
         assertEquals(
             listOf("aabbccddeeff", "112233445566"),

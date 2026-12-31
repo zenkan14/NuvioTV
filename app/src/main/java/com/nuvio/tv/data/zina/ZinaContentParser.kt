@@ -22,7 +22,9 @@ internal data class ZinaCatalogEntry(
     val nextPageUrl: String?,
     val imageUrl: String?,
     val seasonNumber: Int? = null,
-    val episodeNumber: Int? = null
+    val episodeNumber: Int? = null,
+    val unresolvedLink: String? = null,
+    val unresolvedLinkIsPlayback: Boolean = false
 )
 
 internal data class ZinaVodSection(
@@ -32,39 +34,56 @@ internal data class ZinaVodSection(
 
 internal data class ZinaLoginPayload(
     val account: ZinaAccountDetails,
+    val keyLogin: String?,
     val categories: List<ZinaCategory>,
     val movies: ZinaVodSection,
     val series: ZinaVodSection
 )
 
 internal object ZinaContentParser {
+    private val nestedObjectKeys = listOf("data", "response", "result", "payload")
+
     fun parseLoginPayload(body: String?, moshi: Moshi): ZinaLoginPayload? {
         if (body.isNullOrBlank()) return null
-        val root = parseJson(body, moshi) as? Map<*, *> ?: return null
-        val data = when (val value = root["data"]) {
-            is Map<*, *> -> value
-            is String -> parseJson(value, moshi) as? Map<*, *>
-            else -> null
-        } ?: root
+        val parsed = parseJson(body, moshi)
+        val root = parsed as? Map<*, *>
+            ?: (parsed as? String)?.let { parseJson(it, moshi) as? Map<*, *> }
+            ?: return null
+        val candidates = nestedMaps(root, moshi)
         val account = ZinaAccountDetailsParser.parse(body, moshi) ?: return null
         return ZinaLoginPayload(
             account = account,
+            keyLogin = candidates.firstString("key_login", "keyLogin"),
             categories = parseCategories(
-                data.firstValue("category", "categories", "live_tv", "live", "channels")
-                    ?: root.firstValue("category", "categories"),
+                candidates.firstValue("category", "categories", "live_tv", "live", "channels"),
                 moshi
             ),
             movies = parseVodSection(
-                data.firstValue("movie", "movies", "movie_list", "movie_list_url")
-                    ?: root.firstValue("movie", "movies", "movie_list", "movie_list_url"),
+                candidates.firstValue("movie", "movies", "movie_list", "movie_list_url"),
                 moshi
             ),
             series = parseVodSection(
-                data.firstValue("series", "tv_series", "series_list", "series_list_url")
-                    ?: root.firstValue("series", "tv_series", "series_list", "series_list_url"),
+                candidates.firstValue("series", "tv_series", "series_list", "series_list_url"),
                 moshi
             )
         )
+    }
+
+    private fun nestedMaps(root: Map<*, *>, moshi: Moshi): List<Map<*, *>> {
+        val candidates = mutableListOf(root)
+        var index = 0
+        while (index < candidates.size && candidates.size < MAX_NESTED_OBJECTS) {
+            val current = candidates[index++]
+            nestedObjectKeys.forEach { key ->
+                val nested = when (val value = current[key]) {
+                    is Map<*, *> -> value
+                    is String -> parseJson(value, moshi) as? Map<*, *>
+                    else -> null
+                }
+                if (nested != null) candidates += nested
+            }
+        }
+        return candidates
     }
 
     fun parseContentPage(body: String?, moshi: Moshi, defaultTitle: String): List<ZinaCatalogEntry> {
@@ -78,7 +97,7 @@ internal object ZinaContentParser {
             val results = ArrayList<ZinaCatalogEntry>()
             collectEntries(json, results, moshi)
             val distinct = results.distinctBy {
-                "${it.title}\u0000${it.streamUrl.orEmpty()}\u0000${it.nextPageUrl.orEmpty()}"
+                "${it.title}\u0000${it.streamUrl.orEmpty()}\u0000${it.nextPageUrl.orEmpty()}\u0000${it.unresolvedLink.orEmpty()}"
             }
             if (distinct.isNotEmpty()) return distinct
             normalizePlayableUrl(trimmed)?.let {
@@ -112,8 +131,7 @@ internal object ZinaContentParser {
                 count = map["countStreamOn"].toIntOrNull()
                     ?: map["count_stream_on"].toIntOrNull()
                     ?: map["count"].toIntOrNull(),
-                downloadUrl = map.firstString("download", "download-v2", "url", "link")
-                    ?.takeIf(::isHttpUrl),
+                downloadUrl = map.firstString("download", "download-v2", "url", "link"),
                 iconUrl = map.firstString("icon", "image", "logo")
             )
         }
@@ -154,8 +172,8 @@ internal object ZinaContentParser {
     }
 
     private fun endpointUrl(value: Any?): String? = when (value) {
-        is String -> value.trim().takeIf(::isHttpUrl)
-        is Map<*, *> -> value.firstString("link", "url", "download")?.takeIf(::isHttpUrl)
+        is String -> value.trim().takeIf(String::isNotBlank)
+        is Map<*, *> -> value.firstString("link", "url", "download")
         is List<*> -> value.firstNotNullOfOrNull(::endpointUrl)
         else -> null
     }
@@ -164,7 +182,31 @@ internal object ZinaContentParser {
         val entries = ArrayList<ZinaCatalogEntry>()
         collectEntries(value, entries, moshi)
         return entries.distinctBy {
-            "${it.title}\u0000${it.streamUrl.orEmpty()}\u0000${it.nextPageUrl.orEmpty()}"
+            "${it.title}\u0000${it.streamUrl.orEmpty()}\u0000${it.nextPageUrl.orEmpty()}\u0000${it.unresolvedLink.orEmpty()}"
+        }
+    }
+
+    fun resolveLinks(
+        entries: List<ZinaCatalogEntry>,
+        resolve: (String) -> String?
+    ): List<ZinaCatalogEntry> = entries.map { entry ->
+        val unresolvedLink = entry.unresolvedLink ?: return@map entry
+        val resolved = resolve(unresolvedLink)?.let(::normalizePlayableUrl)
+            ?: return@map entry.copy(nextPageUrl = entry.nextPageUrl ?: unresolvedLink)
+        if (entry.unresolvedLinkIsPlayback || !isContentListUrl(resolved)) {
+            entry.copy(
+                streamUrl = resolved,
+                nextPageUrl = null,
+                unresolvedLink = null,
+                unresolvedLinkIsPlayback = false
+            )
+        } else {
+            entry.copy(
+                streamUrl = null,
+                nextPageUrl = resolved,
+                unresolvedLink = null,
+                unresolvedLinkIsPlayback = false
+            )
         }
     }
 
@@ -200,14 +242,26 @@ internal object ZinaContentParser {
         )
         var streamUrl: String? = null
         var nextPageUrl: String? = null
+        var unresolvedLink: String? = null
+        var unresolvedLinkIsPlayback = false
+        val playbackKeys = setOf(
+            "stream_url", "streamUrl", "play_url", "playUrl",
+            "channel_url", "channelUrl", "movie_url", "movieUrl",
+            "series_url", "seriesUrl", "episode_url", "episodeUrl",
+            "url", "stream", "file", "source"
+        )
         for (key in urlKeys) {
             val raw = map.firstString(key) ?: continue
             val normalized = normalizePlayableUrl(raw)
-            if (normalized != null && !isContentListUrl(raw)) {
+            if (normalized != null && !isContentListUrl(normalized)) {
                 streamUrl = normalized
                 break
             }
             if (nextPageUrl == null && isHttpUrl(raw)) nextPageUrl = raw
+            if (unresolvedLink == null && !isHttpUrl(raw)) {
+                unresolvedLink = raw
+                unresolvedLinkIsPlayback = key in playbackKeys
+            }
         }
         if (streamUrl == null) {
             val baseUrl = map.firstString("channel_url", "domain")
@@ -222,7 +276,8 @@ internal object ZinaContentParser {
                     ?.let { streamUrl = it }
             }
         }
-        if (streamUrl == null && nextPageUrl == null) return null
+        if (streamUrl == null && nextPageUrl == null && unresolvedLink == null) return null
+        if (nextPageUrl == null && unresolvedLink != null) nextPageUrl = unresolvedLink
         val resolvedTitle = title?.takeIf(String::isNotBlank)
             ?: streamUrl?.substringAfterLast('/')?.takeIf(String::isNotBlank)
             ?: "Untitled"
@@ -233,7 +288,9 @@ internal object ZinaContentParser {
             nextPageUrl = nextPageUrl,
             imageUrl = image,
             seasonNumber = map.firstString("season", "season_number", "seasonNumber")?.toIntOrNull(),
-            episodeNumber = map.firstString("episode", "episode_number", "episodeNumber")?.toIntOrNull()
+            episodeNumber = map.firstString("episode", "episode_number", "episodeNumber")?.toIntOrNull(),
+            unresolvedLink = unresolvedLink,
+            unresolvedLinkIsPlayback = unresolvedLinkIsPlayback
         )
     }
 
@@ -309,7 +366,7 @@ internal object ZinaContentParser {
         listOf("http://", "https://", "rtmp://", "rtsp://")
             .any { value.startsWith(it, ignoreCase = true) }
 
-    private fun isContentListUrl(value: String): Boolean {
+    internal fun isContentListUrl(value: String): Boolean {
         if (!isHttpUrl(value)) return false
         val lower = value.lowercase()
         val path = lower.substringBefore('?').substringBefore('#').trimEnd('/')
@@ -320,9 +377,11 @@ internal object ZinaContentParser {
             Regex("[?&]content=").containsMatchIn(lower)
     }
 
-    private fun isHttpUrl(value: String): Boolean =
+    internal fun isHttpUrl(value: String): Boolean =
         value.startsWith("http://", ignoreCase = true) ||
             value.startsWith("https://", ignoreCase = true)
+
+    internal fun normalizeLink(value: String): String? = normalizePlayableUrl(value)
 
     private fun Map<*, *>.firstString(vararg keys: String): String? {
         for (key in keys) {
@@ -339,6 +398,12 @@ internal object ZinaContentParser {
     private fun Map<*, *>.firstValue(vararg keys: String): Any? =
         keys.firstNotNullOfOrNull { this[it] }
 
+    private fun List<Map<*, *>>.firstString(vararg keys: String): String? =
+        firstNotNullOfOrNull { it.firstString(*keys) }
+
+    private fun List<Map<*, *>>.firstValue(vararg keys: String): Any? =
+        firstNotNullOfOrNull { it.firstValue(*keys) }
+
     private fun Any?.toIntOrNull(): Int? = when (this) {
         is Number -> toInt()
         is String -> try {
@@ -348,4 +413,6 @@ internal object ZinaContentParser {
         }
         else -> null
     }
+
+    private const val MAX_NESTED_OBJECTS = 32
 }

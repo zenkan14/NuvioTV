@@ -55,6 +55,7 @@ class ZinaAuthService @Inject constructor(
         val responseBody = if (response.isSuccessful) response.body() else response.errorBody()
         val contentEncoding = response.headers()["Content-Encoding"]
         val body = responseBody?.use { it.readUtf8(contentEncoding) }
+            ?.let(ZinaTokenDecoder::decodeApiResponse)
         return ZinaAuthExchange(
             httpCode = response.code(),
             httpSuccessful = response.isSuccessful,
@@ -92,8 +93,8 @@ internal data class ZinaFetchedResponse(
 )
 
 internal const val ZINA_PLATFORM = "android_live_tv_v4"
-internal const val ZINA_API_BASE_URL = "http://login.zina.tv/api/v4/"
-internal const val ZINA_LOGIN_HOST = "login.zina.tv"
+internal const val ZINA_API_BASE_URL = "http://online.zina.tv/api/v4/"
+internal const val ZINA_LOGIN_HOST = "online.zina.tv"
 internal const val ZINA_CONNECTION = "Keep-Alive"
 internal const val ZINA_ACCEPT_ENCODING = "gzip"
 

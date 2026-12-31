@@ -67,6 +67,35 @@ class ZinaContentParserTest {
     }
 
     @Test
+    fun preservesOriginalLoginKeyAndEncryptedCatalogLinks() {
+        val payload = ZinaContentParser.parseLoginPayload(
+            """
+                {
+                  "login_status": 1,
+                  "data": {
+                    "response": {
+                      "key_login": "encrypted-session-key",
+                      "category": [{"id":"live","name":"Live","download":"encrypted-category-link"}],
+                      "movie": {
+                        "movie-list": "encrypted-movie-list",
+                        "movie-home": [{"name":"Featured","link":"encrypted-featured-link"}]
+                      }
+                    }
+                  }
+                }
+            """.trimIndent(),
+            moshi
+        )
+
+        assertTrue(payload?.account?.isAuthenticated == true)
+        assertEquals("encrypted-session-key", payload?.keyLogin)
+        assertEquals("encrypted-category-link", payload?.categories?.singleOrNull()?.downloadUrl)
+        assertEquals("encrypted-movie-list", payload?.movies?.listUrl)
+        assertEquals("encrypted-featured-link", payload?.movies?.homeItems?.singleOrNull()?.unresolvedLink)
+        assertEquals("encrypted-featured-link", payload?.movies?.homeItems?.singleOrNull()?.nextPageUrl)
+    }
+
+    @Test
     fun parsesJsonChannelsAndTokenizedListEntriesSeparately() {
         val entries = ZinaContentParser.parseContentPage(
             """
@@ -83,6 +112,34 @@ class ZinaContentParserTest {
         assertEquals("http://cdn.example/live.ts", entries[0].streamUrl)
         assertEquals("http://stream-v2.bln-cv.com/content/category?content=token", entries[1].nextPageUrl)
         assertNull(entries[1].streamUrl)
+    }
+
+    @Test
+    fun keepsEncryptedPlaybackAndNavigationLinksResolvable() {
+        val entries = ZinaContentParser.parseContentPage(
+            """
+                [
+                  {"name":"Movie","url":"encrypted-stream-link"},
+                  {"name":"Drama","link":"encrypted-page-link"}
+                ]
+            """.trimIndent(),
+            moshi,
+            "Movies"
+        )
+
+        assertEquals(2, entries.size)
+        val resolved = ZinaContentParser.resolveLinks(entries) { link ->
+            when (link) {
+                "encrypted-stream-link" -> "https://cdn.example/movie.mp4"
+                "encrypted-page-link" -> "http://catalog.example/get-download-link/v6/series"
+                else -> null
+            }
+        }
+
+        assertEquals("https://cdn.example/movie.mp4", resolved[0].streamUrl)
+        assertEquals("http://catalog.example/get-download-link/v6/series", resolved[1].nextPageUrl)
+        assertNull(resolved[0].unresolvedLink)
+        assertNull(resolved[1].unresolvedLink)
     }
 
     @Test

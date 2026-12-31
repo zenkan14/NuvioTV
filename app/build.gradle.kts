@@ -110,6 +110,14 @@ val zinaApiKey = providers.environmentVariable("ZINA_API_KEY").orNull?.trim()?.t
     ?: resolveProperty(devProperties, localProperties, "ZINA_API_KEY")
 val zinaAppAuthToken = providers.environmentVariable("ZINA_APP_AUTH_TOKEN").orNull?.trim()?.takeIf { it.isNotBlank() }
     ?: resolveProperty(devProperties, localProperties, "ZINA_APP_AUTH_TOKEN")
+val zinaResponseAesKey = providers.environmentVariable("ZINA_RESPONSE_AES_KEY").orNull?.trim()?.takeIf { it.isNotBlank() }
+    ?: resolveProperty(devProperties, localProperties, "ZINA_RESPONSE_AES_KEY")
+val zinaResponseAesIv = providers.environmentVariable("ZINA_RESPONSE_AES_IV").orNull?.trim()?.takeIf { it.isNotBlank() }
+    ?: resolveProperty(devProperties, localProperties, "ZINA_RESPONSE_AES_IV")
+val zinaKeyLoginAesKey = providers.environmentVariable("ZINA_KEY_LOGIN_AES_KEY").orNull?.trim()?.takeIf { it.isNotBlank() }
+    ?: resolveProperty(devProperties, localProperties, "ZINA_KEY_LOGIN_AES_KEY")
+val zinaKeyLoginAesIv = providers.environmentVariable("ZINA_KEY_LOGIN_AES_IV").orNull?.trim()?.takeIf { it.isNotBlank() }
+    ?: resolveProperty(devProperties, localProperties, "ZINA_KEY_LOGIN_AES_IV")
 val zinaTokenAesKey = providers.environmentVariable("ZINA_TOKEN_AES_KEY").orNull?.trim()?.takeIf { it.isNotBlank() }
     ?: resolveProperty(devProperties, localProperties, "ZINA_TOKEN_AES_KEY")
 val zinaTokenAesIv = providers.environmentVariable("ZINA_TOKEN_AES_IV").orNull?.trim()?.takeIf { it.isNotBlank() }
@@ -197,6 +205,10 @@ android {
         buildConfigField("String", "ZINA_API_HASH", buildConfigString(zinaApiHash))
         buildConfigField("String", "ZINA_API_KEY", buildConfigString(zinaApiKey))
         buildConfigField("String", "ZINA_APP_AUTH_TOKEN", buildConfigString(zinaAppAuthToken))
+        buildConfigField("String", "ZINA_RESPONSE_AES_KEY", buildConfigString(zinaResponseAesKey))
+        buildConfigField("String", "ZINA_RESPONSE_AES_IV", buildConfigString(zinaResponseAesIv))
+        buildConfigField("String", "ZINA_KEY_LOGIN_AES_KEY", buildConfigString(zinaKeyLoginAesKey))
+        buildConfigField("String", "ZINA_KEY_LOGIN_AES_IV", buildConfigString(zinaKeyLoginAesIv))
         buildConfigField("String", "ZINA_TOKEN_AES_KEY", buildConfigString(zinaTokenAesKey))
         buildConfigField("String", "ZINA_TOKEN_AES_IV", buildConfigString(zinaTokenAesIv))
 

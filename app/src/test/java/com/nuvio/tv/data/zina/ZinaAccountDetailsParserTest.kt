@@ -23,6 +23,17 @@ class ZinaAccountDetailsParserTest {
     }
 
     @Test
+    fun acceptsOriginalZinaLoginStatusField() {
+        val details = ZinaAccountDetailsParser.parse(
+            """{"login_status":1,"message":"Active"}""",
+            moshi
+        )
+
+        assertEquals("1", details?.status)
+        assertEquals(true, details?.isAuthenticated)
+    }
+
+    @Test
     fun doesNotTreatLoginKeyAsTheActiveCode() {
         val details = ZinaAccountDetailsParser.parse(
             """{"status":1,"key_login":"opaque-login-token"}""",
