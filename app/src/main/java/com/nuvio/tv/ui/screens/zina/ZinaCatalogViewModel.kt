@@ -31,6 +31,7 @@ internal data class ZinaCatalogUiState(
     val error: String? = null,
     val account: ZinaAccountDetails? = null,
     val categories: List<ZinaCategory> = emptyList(),
+    val vodCategories: List<ZinaCatalogEntry> = emptyList(),
     val selectedCategoryId: String? = null,
     val entries: List<ZinaCatalogEntry> = emptyList(),
     val pageTitle: String = ZinaCatalogSection.LIVE_TV.title,
@@ -40,13 +41,33 @@ internal data class ZinaCatalogUiState(
 
 private data class ZinaCatalogPage(
     val title: String,
-    val entries: List<ZinaCatalogEntry>
+    val entries: List<ZinaCatalogEntry>,
+    val vodCategories: List<ZinaCatalogEntry>
 )
 
 internal fun initialLiveCategory(categories: List<ZinaCategory>): ZinaCategory? =
     categories.firstOrNull { it.downloadUrl != null && (it.count ?: 0) > 0 }
         ?: categories.firstOrNull { it.downloadUrl != null && it.count == null }
         ?: categories.firstOrNull { it.downloadUrl != null }
+
+internal fun vodHomeNavigationItems(
+    vod: ZinaVodSection,
+    allItemsTitle: String
+): List<ZinaCatalogEntry> {
+    val entries = vod.homeItems.toMutableList()
+    vod.listUrl?.let { listUrl ->
+        if (entries.none { it.nextPageUrl == listUrl }) {
+            entries += ZinaCatalogEntry(
+                id = null,
+                title = allItemsTitle,
+                streamUrl = null,
+                nextPageUrl = listUrl,
+                imageUrl = null
+            )
+        }
+    }
+    return entries
+}
 
 @HiltViewModel
 internal class ZinaCatalogViewModel @Inject constructor(
@@ -129,13 +150,14 @@ internal class ZinaCatalogViewModel @Inject constructor(
         val session = activeSession ?: return
         val generation = ++loadGeneration
         val current = _uiState.value
-        pageStack = pageStack + ZinaCatalogPage(current.pageTitle, current.entries)
+        pageStack = pageStack + ZinaCatalogPage(current.pageTitle, current.entries, current.vodCategories)
         _uiState.update {
             it.copy(
                 isLoading = true,
                 error = null,
                 pageTitle = entry.title,
                 entries = emptyList(),
+                vodCategories = emptyList(),
                 canGoBack = true
             )
         }
@@ -165,6 +187,7 @@ internal class ZinaCatalogViewModel @Inject constructor(
                     error = null,
                     pageTitle = previous.title,
                     entries = previous.entries,
+                    vodCategories = previous.vodCategories,
                     canGoBack = pageStack.isNotEmpty() || it.selectedCategoryId != null
                 )
             }
@@ -231,29 +254,24 @@ internal class ZinaCatalogViewModel @Inject constructor(
         allItemsTitle: String,
         generation: Int
     ) {
-        val entries = vod.homeItems.toMutableList()
-        vod.listUrl?.let { listUrl ->
-            if (entries.none { it.nextPageUrl == listUrl }) {
-                entries += ZinaCatalogEntry(
-                    id = null,
-                    title = allItemsTitle,
-                    streamUrl = null,
-                    nextPageUrl = listUrl,
-                    imageUrl = null
-                )
-            }
+        val navigationItems = vodHomeNavigationItems(vod, allItemsTitle)
+        _uiState.update {
+            it.copy(
+                account = session.account,
+                vodCategories = navigationItems,
+                playbackHeaders = session.headers
+            )
         }
-        val initialEntries = if (entries.isEmpty() && vod.listUrl != null) {
-            repository.fetchPage(vod.listUrl, allItemsTitle, session)
-        } else {
-            entries
-        }
+        val initialEntries = vod.listUrl?.let {
+            repository.fetchPage(it, allItemsTitle, session)
+        }.orEmpty()
         if (generation != loadGeneration) return
         pageStack = emptyList()
         _uiState.update {
             it.copy(
                 isLoading = false,
                 account = session.account,
+                vodCategories = navigationItems,
                 entries = initialEntries,
                 pageTitle = it.section.title,
                 canGoBack = false,

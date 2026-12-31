@@ -126,6 +126,26 @@ internal fun ZinaCatalogScreen(
             }
         }
 
+        if (section != ZinaCatalogSection.LIVE_TV && state.vodCategories.isNotEmpty()) {
+            item {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(state.vodCategories, key = ZinaEntryKey) { entry ->
+                        OutlinedButton(
+                            onClick = {
+                                if (!entry.streamUrl.isNullOrBlank()) {
+                                    onPlay(section, entry, state.playbackHeaders)
+                                } else {
+                                    viewModel.openEntry(entry)
+                                }
+                            }
+                        ) {
+                            Text(entry.title, maxLines = 1)
+                        }
+                    }
+                }
+            }
+        }
+
         if (state.isLoading) {
             item {
                 Row(
