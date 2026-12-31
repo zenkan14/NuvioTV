@@ -93,8 +93,8 @@ internal data class ZinaFetchedResponse(
 )
 
 internal const val ZINA_PLATFORM = "android_live_tv_v4"
-internal const val ZINA_API_BASE_URL = "http://online.zina.tv/api/v4/"
-internal const val ZINA_LOGIN_HOST = "online.zina.tv"
+internal const val ZINA_API_BASE_URL = "http://login.zina.tv/api/v4/"
+internal const val ZINA_LOGIN_HOST = "login.zina.tv"
 internal const val ZINA_CONNECTION = "Keep-Alive"
 internal const val ZINA_ACCEPT_ENCODING = "gzip"
 
@@ -149,7 +149,7 @@ internal fun zinaLoginParameters(
         "app" to ZINA_PLATFORM,
         "ac" to "0000000000",
         "model" to ZINA_PLATFORM,
-        "version" to "1.0.0",
+        "version" to "1.0.2",
         "device" to deviceModel.ifBlank { "Android" },
         "api" to apiLevel,
         "x-platform" to ZINA_PLATFORM

@@ -34,7 +34,7 @@ class ZinaAuthServiceTest {
         assertEquals(ZINA_PLATFORM, parameters["app"])
         assertEquals(ZINA_PLATFORM, parameters["model"])
         assertEquals(ZINA_PLATFORM, parameters["x-platform"])
-        assertEquals("1.0.0", parameters["version"])
+        assertEquals("1.0.2", parameters["version"])
     }
 
     @Test
@@ -52,7 +52,7 @@ class ZinaAuthServiceTest {
         assertEquals(ZINA_PLATFORM, parameters["app"])
         assertEquals(ZINA_PLATFORM, parameters["model"])
         assertEquals(ZINA_PLATFORM, parameters["x-platform"])
-        assertEquals("1.0.0", parameters["version"])
+        assertEquals("1.0.2", parameters["version"])
     }
 
     @Test
@@ -61,9 +61,9 @@ class ZinaAuthServiceTest {
     }
 
     @Test
-    fun usesTheOriginalZinaApiHost() {
-        assertEquals("http://online.zina.tv/api/v4/", ZINA_API_BASE_URL)
-        assertEquals("online.zina.tv", ZINA_LOGIN_HOST)
+    fun usesTheLoginZinaApiHost() {
+        assertEquals("http://login.zina.tv/api/v4/", ZINA_API_BASE_URL)
+        assertEquals("login.zina.tv", ZINA_LOGIN_HOST)
     }
 
     @Test
