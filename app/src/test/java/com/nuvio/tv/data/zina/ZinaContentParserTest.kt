@@ -58,6 +58,12 @@ class ZinaContentParserTest {
 
     @Test
     fun parsesTheUnwrappedZinaLoginResponseShape() {
+        val vodQuery = "t=2&mc=fixture-mac&ofc=0&lmt=100&pf=$ZINA_PLATFORM" +
+            "&tmp=fixture-tmp&version=3.8.6&recent=1&hash=fixture-hash"
+        val movieListUrl =
+            "http://validate.vod-validation-api.com/get-download-link/v6/movie?$vodQuery"
+        val seriesListUrl =
+            "http://validate.vod-validation-api.com/get-download-link/v6/series?$vodQuery"
         val payload = ZinaContentParser.parseLoginPayload(
             """
                 {
@@ -72,14 +78,14 @@ class ZinaContentParserTest {
                     "download-v2": "http://stream.example/content/category-v2?content=live-token"
                   }],
                   "movie": {
-                    "movie-list": "http://stream.example/get-download-link/v6/movie",
+                    "movie-list": "$movieListUrl",
                     "movie-home": [{
                       "name": "Popular",
                       "link": "http://stream.example/get-download-link/v6/movie?group=popular"
                     }]
                   },
                   "series": {
-                    "series-list": "http://stream.example/get-download-link/v6/series",
+                    "series-list": "$seriesListUrl",
                     "series-home": [{
                       "name": "Drama",
                       "link": "http://stream.example/get-download-link/v6/series?group=drama"
@@ -98,11 +104,9 @@ class ZinaContentParserTest {
             "http://stream.example/content/category?content=live-token",
             payload?.categories?.singleOrNull()?.downloadUrl
         )
-        assertEquals(
-            "http://stream.example/get-download-link/v6/movie",
-            payload?.movies?.listUrl
-        )
+        assertEquals(movieListUrl, payload?.movies?.listUrl)
         assertEquals("Popular", payload?.movies?.homeItems?.singleOrNull()?.title)
+        assertEquals(seriesListUrl, payload?.series?.listUrl)
         assertEquals("Drama", payload?.series?.homeItems?.singleOrNull()?.title)
     }
 

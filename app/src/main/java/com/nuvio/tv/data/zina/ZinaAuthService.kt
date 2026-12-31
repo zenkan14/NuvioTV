@@ -78,6 +78,8 @@ class ZinaAuthService @Inject constructor(
             url = url,
             userAgent = headers["User-Agent"].orEmpty(),
             acceptEncoding = ZINA_ACCEPT_ENCODING,
+            cacheControl = headers.getValue("Cache-Control"),
+            pragma = headers.getValue("Pragma"),
             connection = ZINA_CONNECTION,
             userId = userId,
             platform = ZINA_PLATFORM,
