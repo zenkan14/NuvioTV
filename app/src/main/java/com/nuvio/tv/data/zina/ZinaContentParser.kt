@@ -2,6 +2,7 @@ package com.nuvio.tv.data.zina
 
 import com.squareup.moshi.JsonDataException
 import com.squareup.moshi.Moshi
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.io.IOException
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
@@ -166,10 +167,15 @@ internal object ZinaContentParser {
             if (nextPageUrl == null && isHttpUrl(raw)) nextPageUrl = raw
         }
         if (streamUrl == null) {
-            val domain = map.firstString("domain")
+            val baseUrl = map.firstString("channel_url", "domain")
             val prefix = map.firstString("prefix")
-            if (!domain.isNullOrBlank() && !prefix.isNullOrBlank()) {
-                normalizePlayableUrl(domain.trimEnd('/') + "/" + prefix.trimStart('/'))
+            if (!baseUrl.isNullOrBlank() && !prefix.isNullOrBlank()) {
+                baseUrl.toHttpUrlOrNull()
+                    ?.newBuilder()
+                    ?.setQueryParameter("prefix", prefix)
+                    ?.build()
+                    ?.toString()
+                    ?.let(::normalizePlayableUrl)
                     ?.let { streamUrl = it }
             }
         }
@@ -262,7 +268,12 @@ internal object ZinaContentParser {
     private fun isContentListUrl(value: String): Boolean {
         if (!isHttpUrl(value)) return false
         val lower = value.lowercase()
-        return lower.contains("/content/") || Regex("[?&]content=").containsMatchIn(lower)
+        val path = lower.substringBefore('?').substringBefore('#').trimEnd('/')
+        val isVodList = path.contains("/get-download-link/") &&
+            (path.endsWith("/movie") || path.endsWith("/series"))
+        return path.contains("/content/") ||
+            isVodList ||
+            Regex("[?&]content=").containsMatchIn(lower)
     }
 
     private fun isHttpUrl(value: String): Boolean =

@@ -1,6 +1,7 @@
 package com.nuvio.tv.data.zina
 
 import com.squareup.moshi.Moshi
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -82,6 +83,58 @@ class ZinaContentParserTest {
         assertEquals("http://cdn.example/live.ts", entries[0].streamUrl)
         assertEquals("http://stream-v2.bln-cv.com/content/category?content=token", entries[1].nextPageUrl)
         assertNull(entries[1].streamUrl)
+    }
+
+    @Test
+    fun parsesBalancerPrefixesAndVodHomeLinksAsCatalogPages() {
+        val channel = ZinaContentParser.parseContentPage(
+            """
+                [{
+                  "channel_name": "Test TV",
+                  "channel_url": "http://stream.example/content/balancer",
+                  "domain": "http://stream.example/content/balancer",
+                  "prefix": "HS/A+B=="
+                }]
+            """.trimIndent(),
+            moshi,
+            "Channels"
+        ).single()
+
+        assertEquals("HS/A+B==", channel.streamUrl?.toHttpUrlOrNull()?.queryParameter("prefix"))
+
+        val payload = ZinaContentParser.parseLoginPayload(
+            """
+                {
+                  "status": 1,
+                  "movie": {
+                    "movie-list": "http://validate.example/get-download-link/v6/movie",
+                    "movie-home": [{
+                      "name": "Popular",
+                      "link": "http://validate.example/get-download-link/v6/movie?popular=1"
+                    }]
+                  },
+                  "series": {
+                    "series-list": "http://validate.example/get-download-link/v6/series",
+                    "series-home": [{
+                      "name": "Drama",
+                      "link": "http://validate.example/get-download-link/v6/series?genre=drama"
+                    }]
+                  }
+                }
+            """.trimIndent(),
+            moshi
+        )
+
+        assertNull(payload?.movies?.homeItems?.singleOrNull()?.streamUrl)
+        assertEquals(
+            "http://validate.example/get-download-link/v6/movie?popular=1",
+            payload?.movies?.homeItems?.singleOrNull()?.nextPageUrl
+        )
+        assertNull(payload?.series?.homeItems?.singleOrNull()?.streamUrl)
+        assertEquals(
+            "http://validate.example/get-download-link/v6/series?genre=drama",
+            payload?.series?.homeItems?.singleOrNull()?.nextPageUrl
+        )
     }
 
     @Test
