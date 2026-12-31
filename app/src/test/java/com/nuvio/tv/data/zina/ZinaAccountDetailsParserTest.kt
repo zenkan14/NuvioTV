@@ -25,7 +25,7 @@ class ZinaAccountDetailsParserTest {
     @Test
     fun acceptsOriginalZinaLoginStatusField() {
         val details = ZinaAccountDetailsParser.parse(
-            """{"login_status":1,"message":"Active"}""",
+            """{"status":"ok","data":{"login_status":1,"message":"Active"}}""",
             moshi
         )
 

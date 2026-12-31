@@ -27,7 +27,8 @@ internal object ZinaAccountDetailsParser {
             ?: return null
         val candidates = nestedMaps(root, moshi)
         val details = ZinaAccountDetails(
-            status = candidates.firstString("status", "login_status", "loginStatus"),
+            status = candidates.firstString("login_status", "loginStatus")
+                ?: candidates.firstString("status"),
             message = candidates.firstString("message"),
             activeCode = candidates.firstString("active_code", "activeCode", "user_code"),
             startDate = candidates.firstString("start_date", "startDate", "activation_date", "start"),
