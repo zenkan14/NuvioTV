@@ -111,19 +111,22 @@ private suspend fun PlayerRuntimeController.resolveCurrentStreamMimeType(
     url: String,
     headers: Map<String, String>
 ) {
-    currentStreamMimeType?.let { resolvedMimeType ->
-        Log.d(
-            PlayerRuntimeController.TAG,
-            "Resolved stream mimeType=$resolvedMimeType for url=${PlayerPlaybackNetworking.safeUrlForLogs(url)}"
-        )
-        return
-    }
-    currentStreamMimeType = PlayerMediaSourceFactory.probeMimeType(
+    val inferredMimeType = currentStreamMimeType ?: PlayerMediaSourceFactory.probeMimeType(
         url = url,
         headers = headers,
         filename = currentFilename,
         responseHeaders = currentStreamResponseHeaders
     )
+    if (!PlayerPlaybackNetworking.shouldProbeZinaStreamMimeType(headers, inferredMimeType)) {
+        currentStreamMimeType = inferredMimeType
+        Log.d(
+            PlayerRuntimeController.TAG,
+            "Resolved stream mimeType=${currentStreamMimeType ?: "unknown"} for url=${PlayerPlaybackNetworking.safeUrlForLogs(url)}"
+        )
+        return
+    }
+    currentStreamMimeType = PlayerMediaSourceFactory.probeNetworkMimeType(url, headers)
+        ?: inferredMimeType
     Log.d(
         PlayerRuntimeController.TAG,
         "Resolved stream mimeType=${currentStreamMimeType ?: "unknown"} for url=${PlayerPlaybackNetworking.safeUrlForLogs(url)}"

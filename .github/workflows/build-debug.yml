@@ -47,6 +47,16 @@ jobs:
 
       - name: Build Full debug APK
         id: build_apk
+        env:
+          ZINA_API_HASH: ${{ secrets.ZINA_API_HASH }}
+          ZINA_API_KEY: ${{ secrets.ZINA_API_KEY }}
+          ZINA_APP_AUTH_TOKEN: ${{ secrets.ZINA_APP_AUTH_TOKEN }}
+          ZINA_RESPONSE_AES_KEY: ${{ secrets.ZINA_RESPONSE_AES_KEY }}
+          ZINA_RESPONSE_AES_IV: ${{ secrets.ZINA_RESPONSE_AES_IV }}
+          ZINA_KEY_LOGIN_AES_KEY: ${{ secrets.ZINA_KEY_LOGIN_AES_KEY }}
+          ZINA_KEY_LOGIN_AES_IV: ${{ secrets.ZINA_KEY_LOGIN_AES_IV }}
+          ZINA_TOKEN_AES_KEY: ${{ secrets.ZINA_TOKEN_AES_KEY }}
+          ZINA_TOKEN_AES_IV: ${{ secrets.ZINA_TOKEN_AES_IV }}
         run: ./gradlew -PprCi=true -PtargetAbi=arm64-v8a -PminifyDebug=true :app:assembleFullDebug --stacktrace
 
       - name: Run Full debug unit tests

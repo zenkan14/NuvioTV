@@ -1,6 +1,7 @@
 package com.nuvio.tv.ui.screens.player
 
 import android.util.Log
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
@@ -144,6 +145,12 @@ internal object PlayerPlaybackNetworking {
             key.equals("x-platform", ignoreCase = true) &&
                 value.equals("android_live_tv_v4", ignoreCase = true)
         }
+
+    internal fun shouldProbeZinaStreamMimeType(
+        headers: Map<String, String>,
+        mimeType: String?
+    ): Boolean = isZinaPlayback(headers) &&
+        (mimeType == null || mimeType == MimeTypes.VIDEO_MP2T)
 
     internal fun withFallbackUserAgent(headers: Map<String, String>): Map<String, String> {
         val updated = LinkedHashMap<String, String>(headers.size + 1)
