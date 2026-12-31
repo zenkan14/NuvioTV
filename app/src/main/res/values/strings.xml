@@ -338,6 +338,8 @@
 
     <string name="zina_mac_address_title">Zina TV MAC addresses</string>
     <string name="zina_mac_address_description">Add and select a MAC address to use for Zina TV authentication.</string>
+    <string name="zina_settings_title">Zina TV settings</string>
+    <string name="zina_settings_description">Manage saved MAC addresses and Zina account authentication.</string>
     <string name="zina_mac_addresses_title">Saved MAC addresses</string>
     <string name="zina_mac_address_active">Active</string>
     <string name="zina_mac_address_use">Use</string>
