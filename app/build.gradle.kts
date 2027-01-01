@@ -390,6 +390,7 @@ android {
             jniLibs.srcDir(layout.buildDirectory.dir("generated/usenet/jniLibs"))
             assets.srcDir(rootProject.file("native/usenet/licenses"))
         }
+        getByName("zen").java.srcDir("src/playstore/java")
     }
 
     packaging {

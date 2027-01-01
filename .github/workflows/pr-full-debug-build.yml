@@ -1,8 +1,6 @@
 name: PR Zen TV Arm64 Build
 
 on:
-  push:
-    branches: [feature/zen-tv-content-crypto-engine]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     branches: [dev]
