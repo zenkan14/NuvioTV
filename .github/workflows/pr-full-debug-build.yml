@@ -43,7 +43,7 @@ jobs:
           java-version: '17'
           cache: gradle
 
-      - name: Build arm64 Zen TV debug and run unit tests
+      - name: Build arm64 Zen TV debug and run shared unit tests
         if: steps.changes.outputs.build == 'true'
         env:
           ZINA_API_HASH: ${{ secrets.ZINA_API_HASH }}
@@ -65,11 +65,11 @@ jobs:
           fi
           printf 'TRAKT_CLIENT_ID=ci-test\nTRAKT_CLIENT_SECRET=ci-test\n' > local.properties
           ./gradlew -PprCi=true -PtargetAbi=arm64-v8a -PminifyDebug=true :app:assembleZenDebug --stacktrace
-          ./gradlew -PprCi=true :app:testZenDebugUnitTest --continue --stacktrace
+          ./gradlew -PprCi=true :app:testFullDebugUnitTest --continue --stacktrace
 
       - name: Summarize unit tests
         if: ${{ !cancelled() && steps.changes.outputs.build == 'true' }}
-        run: python3 .github/scripts/test-results.py app/build/test-results/testZenDebugUnitTest "Zen TV debug unit tests"
+        run: python3 .github/scripts/test-results.py app/build/test-results/testFullDebugUnitTest "Shared app unit tests"
 
       - name: Name the arm64 Zen TV APK
         id: apk
@@ -99,8 +99,8 @@ jobs:
         if: ${{ !cancelled() && steps.changes.outputs.build == 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: Zen-test-reports
+          name: Shared-unit-test-reports
           path: |
-            app/build/reports/tests/testZenDebugUnitTest
-            app/build/test-results/testZenDebugUnitTest/*.xml
+            app/build/reports/tests/testFullDebugUnitTest
+            app/build/test-results/testFullDebugUnitTest/*.xml
           retention-days: 7
