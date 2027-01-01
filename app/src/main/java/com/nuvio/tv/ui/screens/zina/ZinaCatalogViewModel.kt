@@ -9,6 +9,7 @@ import com.nuvio.tv.data.zina.ZinaCatalogRepository
 import com.nuvio.tv.data.zina.ZinaCatalogSession
 import com.nuvio.tv.data.zina.ZinaCategory
 import com.nuvio.tv.data.zina.ZinaInactiveAccountException
+import com.nuvio.tv.data.zina.ZinaSubCategory
 import com.nuvio.tv.data.zina.ZinaVodSection
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.IOException
@@ -31,6 +32,8 @@ internal data class ZinaCatalogUiState(
     val error: String? = null,
     val account: ZinaAccountDetails? = null,
     val categories: List<ZinaCategory> = emptyList(),
+    val subCategories: List<ZinaSubCategory> = emptyList(),
+    val selectedSubCategoryId: String? = null,
     val vodCategories: List<ZinaCatalogEntry> = emptyList(),
     val selectedCategoryId: String? = null,
     val entries: List<ZinaCatalogEntry> = emptyList(),
@@ -78,6 +81,7 @@ internal class ZinaCatalogViewModel @Inject constructor(
 
     private var activeSession: ZinaCatalogSession? = null
     private var pageStack: List<ZinaCatalogPage> = emptyList()
+    private var liveEntries: List<ZinaCatalogEntry> = emptyList()
     private var loadGeneration = 0
 
     fun load(section: ZinaCatalogSection, forceRefresh: Boolean = false) {
@@ -85,6 +89,7 @@ internal class ZinaCatalogViewModel @Inject constructor(
         val generation = ++loadGeneration
         activeSession = null
         pageStack = emptyList()
+        liveEntries = emptyList()
         _uiState.value = ZinaCatalogUiState(section = section, isLoading = true, pageTitle = section.title)
         viewModelScope.launch {
             try {
@@ -134,7 +139,13 @@ internal class ZinaCatalogViewModel @Inject constructor(
             try {
                 val entries = repository.fetchPage(url, category.name, session)
                 if (generation != loadGeneration) return@launch
-                _uiState.update { it.copy(isLoading = false, entries = entries) }
+                liveEntries = entries.sortedBy { it.order ?: Int.MAX_VALUE }
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        entries = filterLiveEntries(liveEntries, it.selectedSubCategoryId)
+                    )
+                }
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
@@ -176,6 +187,25 @@ internal class ZinaCatalogViewModel @Inject constructor(
         }
     }
 
+    fun selectSubCategory(subCategory: ZinaSubCategory?) {
+        val selectedId = subCategory?.id
+        _uiState.update {
+            it.copy(
+                selectedSubCategoryId = selectedId,
+                entries = filterLiveEntries(liveEntries, selectedId)
+            )
+        }
+    }
+
+    private fun filterLiveEntries(
+        entries: List<ZinaCatalogEntry>,
+        subCategoryId: String?
+    ): List<ZinaCatalogEntry> {
+        if (subCategoryId.isNullOrBlank() || subCategoryId == "65535") return entries
+        val id = subCategoryId.toIntOrNull() ?: return entries
+        return entries.filter { entry -> entry.language == id }
+    }
+
     fun goBack() {
         if (pageStack.isNotEmpty()) {
             loadGeneration++
@@ -214,6 +244,7 @@ internal class ZinaCatalogViewModel @Inject constructor(
                     isLoading = false,
                     account = session.account,
                     categories = session.categories,
+                    subCategories = session.subCategories,
                     playbackHeaders = session.headers,
                     error = "Zina did not return any Live TV categories."
                 )
@@ -224,6 +255,7 @@ internal class ZinaCatalogViewModel @Inject constructor(
             it.copy(
                 account = session.account,
                 categories = session.categories,
+                subCategories = session.subCategories,
                 selectedCategoryId = firstCategory.id,
                 pageTitle = firstCategory.name,
                 canGoBack = true,
@@ -233,14 +265,16 @@ internal class ZinaCatalogViewModel @Inject constructor(
         val entries = firstCategory.downloadUrl?.let {
             repository.fetchPage(it, firstCategory.name, session)
         }.orEmpty()
+        liveEntries = entries.sortedBy { it.order ?: Int.MAX_VALUE }
         if (generation != loadGeneration) return
         _uiState.update {
             it.copy(
                 isLoading = false,
                 account = session.account,
                 categories = session.categories,
+                subCategories = session.subCategories,
                 selectedCategoryId = firstCategory.id,
-                entries = entries,
+                entries = liveEntries,
                 pageTitle = firstCategory.name,
                 canGoBack = true,
                 playbackHeaders = session.headers

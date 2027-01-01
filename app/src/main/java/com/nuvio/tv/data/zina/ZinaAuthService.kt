@@ -1,9 +1,7 @@
 package com.nuvio.tv.data.zina
 
 import android.os.Build
-import com.nuvio.tv.BuildConfig
 import com.nuvio.tv.data.local.ZinaApiCredentials
-import com.nuvio.tv.data.local.ZinaApiCredentialsStore
 import com.nuvio.tv.data.local.ZinaDevicePreferences
 import kotlinx.coroutines.flow.first
 import okhttp3.ResponseBody
@@ -25,20 +23,21 @@ internal data class ZinaAuthExchange(
 @Singleton
 class ZinaAuthService @Inject constructor(
     private val preferences: ZinaDevicePreferences,
-    private val credentialsStore: ZinaApiCredentialsStore,
     private val api: ZinaAuthApi
 ) {
     internal suspend fun authenticate(parameters: Map<String, String> = emptyMap()): ZinaAuthExchange {
         val macAddress = preferences.resolvedMacAddress.first()
         val normalizedMac = MacAddress.normalize(macAddress)
             ?: throw IllegalStateException("Resolved Zina MAC address is not valid.")
-        val credentials = resolveZinaApiCredentials(
-            stored = credentialsStore.load(),
-            buildConfigApiHash = BuildConfig.ZINA_API_HASH,
-            buildConfigApiKey = BuildConfig.ZINA_API_KEY,
-            buildConfigAppAuthToken = BuildConfig.ZINA_APP_AUTH_TOKEN
-        ) ?: throw ZinaAuthConfigurationException(
-            "Zina API credentials are missing. Enter the API hash, API key, and app-auth token in Zina settings."
+        if (!AuthConfig.isConfigured) {
+            throw ZinaAuthConfigurationException(
+                "Zina authentication is not configured. Supply the authorized static key, hash, and app-auth token for this build."
+            )
+        }
+        val credentials = ZinaApiCredentials(
+            apiHash = AuthConfig.STATIC_HASH,
+            apiKey = AuthConfig.STATIC_KEY,
+            appAuthToken = AuthConfig.STATIC_AUTH_TOKEN
         )
         val headers = zinaRequestHeaders(normalizedMac, credentials.appAuthToken)
         val authenticationParameters = LinkedHashMap(parameters).apply {

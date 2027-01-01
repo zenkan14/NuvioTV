@@ -122,6 +122,37 @@ internal fun ZinaCatalogScreen(
                             }
                         }
                     }
+
+                }
+            }
+        }
+
+        if (section == ZinaCatalogSection.LIVE_TV && state.subCategories.isNotEmpty()) {
+            item {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    item(key = "all-subcategories") {
+                        if (state.selectedSubCategoryId == null) {
+                            Button(onClick = { viewModel.selectSubCategory(null) }) {
+                                Text("All")
+                            }
+                        } else {
+                            OutlinedButton(onClick = { viewModel.selectSubCategory(null) }) {
+                                Text("All")
+                            }
+                        }
+                    }
+                    items(state.subCategories, key = { it.id }) { subCategory ->
+                        val selected = subCategory.id == state.selectedSubCategoryId
+                        if (selected) {
+                            Button(onClick = { viewModel.selectSubCategory(subCategory) }) {
+                                Text(subCategory.name)
+                            }
+                        } else {
+                            OutlinedButton(onClick = { viewModel.selectSubCategory(subCategory) }) {
+                                Text(subCategory.name)
+                            }
+                        }
+                    }
                 }
             }
         }
