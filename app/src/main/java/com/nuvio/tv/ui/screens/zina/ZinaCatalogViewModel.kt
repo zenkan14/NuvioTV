@@ -157,7 +157,11 @@ internal class ZinaCatalogViewModel @Inject constructor(
     }
 
     fun openEntry(entry: ZinaCatalogEntry) {
-        val url = entry.nextPageUrl ?: return
+        val url = entry.nextPageUrl
+        if (url == null) {
+            _uiState.update { it.copy(error = "Zina returned neither a stream URL nor a content-page URL for this item. Balancer-backed channels need Zina's redirect resolver.") }
+            return
+        }
         val session = activeSession ?: return
         val generation = ++loadGeneration
         val current = _uiState.value

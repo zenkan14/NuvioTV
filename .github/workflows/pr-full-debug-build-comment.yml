@@ -1,8 +1,8 @@
-name: PR Full Debug Build Comment
+name: PR Zen TV Build Comment
 
 on:
   workflow_run:
-    workflows: ["PR Full Debug Build"]
+    workflows: ["PR Zen TV Arm64 Build"]
     types: [completed]
 
 permissions:
@@ -28,11 +28,11 @@ jobs:
             const params = { ...context.repo, run_id: run.id, per_page: 100 };
             const passed = run.conclusion === "success";
             const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, params);
-            const apk = artifacts.find(item => item.name === "app-full-arm64-v8a-debug.apk" && !item.expired);
+            const apk = artifacts.find(item => item.name === "app-zen-arm64-v8a-debug.apk" && !item.expired);
             if (passed && !apk) return;
             const jobs = passed ? [] : await github.paginate(github.rest.actions.listJobsForWorkflowRun, params);
 
-            const marker = "<!-- nuvio-full-debug-build -->";
+            const marker = "<!-- zen-tv-arm64-build -->";
             const lines = [
               marker,
               `**PR checks ${passed ? "passed" : "failed"}** for \`${run.head_sha.slice(0, 7)}\``,
@@ -59,7 +59,7 @@ jobs:
             if (failures.size) lines.push("", "**Failed tests**", ...Array.from(failures, name => `- ${name}`));
 
             const links = [`[Results and reports](${run.html_url})`];
-            if (apk) links.push(`[Download arm64 Full debug APK](${run.html_url}/artifacts/${apk.id})`);
+            if (apk) links.push(`[Download arm64 Zen TV debug APK](${run.html_url}/artifacts/${apk.id})`);
             lines.push("", links.join(" · "));
 
             const pulls = await github.paginate(github.rest.pulls.list, {

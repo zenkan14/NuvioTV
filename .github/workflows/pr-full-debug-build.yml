@@ -1,6 +1,8 @@
-name: PR Full Debug Build
+name: PR Zen TV Arm64 Build
 
 on:
+  push:
+    branches: [feature/zen-tv-content-crypto-engine]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     branches: [dev]
@@ -10,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pr-full-debug-build-${{ github.event.pull_request.number || github.ref }}
+  group: pr-zen-tv-debug-build-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -43,7 +45,7 @@ jobs:
           java-version: '17'
           cache: gradle
 
-      - name: Build arm64 Full debug and run unit tests
+      - name: Build arm64 Zen TV debug and run unit tests
         if: steps.changes.outputs.build == 'true'
         env:
           ZINA_API_HASH: ${{ secrets.ZINA_API_HASH }}
@@ -64,32 +66,32 @@ jobs:
             fi
           fi
           printf 'TRAKT_CLIENT_ID=ci-test\nTRAKT_CLIENT_SECRET=ci-test\n' > local.properties
-          ./gradlew -PprCi=true -PtargetAbi=arm64-v8a -PminifyDebug=true :app:assembleFullDebug --stacktrace
-          ./gradlew -PprCi=true :app:testFullDebugUnitTest --continue --stacktrace
+          ./gradlew -PprCi=true -PtargetAbi=arm64-v8a -PminifyDebug=true :app:assembleZenDebug --stacktrace
+          ./gradlew -PprCi=true :app:testZenDebugUnitTest --continue --stacktrace
 
       - name: Summarize unit tests
         if: ${{ !cancelled() && steps.changes.outputs.build == 'true' }}
-        run: python3 .github/scripts/test-results.py
+        run: python3 .github/scripts/test-results.py app/build/test-results/testZenDebugUnitTest "Zen TV debug unit tests"
 
-      - name: Name the arm64 APK
+      - name: Name the arm64 Zen TV APK
         id: apk
         if: >-
           !cancelled() && steps.changes.outputs.build == 'true' &&
-          (success() || hashFiles('app/build/outputs/apk/full/debug/*arm64-v8a*.apk') != '')
+          (success() || hashFiles('app/build/outputs/apk/zen/debug/*arm64-v8a*.apk') != '')
         run: |
-          apk="$(find app/build/outputs/apk/full/debug -maxdepth 1 -type f -name '*arm64-v8a*.apk' | sort | head -n 1)"
+          apk="$(find app/build/outputs/apk/zen/debug -maxdepth 1 -type f -name '*arm64-v8a*.apk' | sort | head -n 1)"
           if [[ -z "$apk" || ! -f "$apk" ]]; then
-            echo "No arm64 Full debug APK was produced." >&2
+            echo "No arm64 Zen TV debug APK was produced." >&2
             exit 1
           fi
-          cp "$apk" "$RUNNER_TEMP/app-full-arm64-v8a-debug.apk"
-          echo "apk=$RUNNER_TEMP/app-full-arm64-v8a-debug.apk" >> "$GITHUB_OUTPUT"
+          cp "$apk" "$RUNNER_TEMP/app-zen-arm64-v8a-debug.apk"
+          echo "apk=$RUNNER_TEMP/app-zen-arm64-v8a-debug.apk" >> "$GITHUB_OUTPUT"
 
-      - name: Upload arm64 Full debug APK
+      - name: Upload arm64 Zen TV debug APK
         if: ${{ !cancelled() && steps.apk.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: app-full-arm64-v8a-debug.apk
+          name: app-zen-arm64-v8a-debug.apk
           path: ${{ steps.apk.outputs.apk }}
           archive: false
           if-no-files-found: error
@@ -99,8 +101,8 @@ jobs:
         if: ${{ !cancelled() && steps.changes.outputs.build == 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: Full-test-reports
+          name: Zen-test-reports
           path: |
-            app/build/reports/tests/testFullDebugUnitTest
-            app/build/test-results/testFullDebugUnitTest/*.xml
+            app/build/reports/tests/testZenDebugUnitTest
+            app/build/test-results/testZenDebugUnitTest/*.xml
           retention-days: 7

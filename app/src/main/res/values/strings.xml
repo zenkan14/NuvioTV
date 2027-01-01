@@ -2685,6 +2685,7 @@
     <string name="zina_no_content">No content is available here.</string>
     <string name="zina_watch">Play</string>
     <string name="zina_open">Open</string>
+    <string name="zina_unavailable">Unavailable</string>
     <string name="action_select">Select</string>
     <string name="settings_rounded_ui">Rounded UI</string>
     <string name="cd_expand_sidebar">Expand sidebar</string>

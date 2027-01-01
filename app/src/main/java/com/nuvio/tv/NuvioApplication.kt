@@ -6,7 +6,6 @@ import android.app.Application
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
-import android.os.StrictMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -44,42 +43,52 @@ import com.nuvio.tv.data.mediaserver.plex.PlexArtworkSigner
 import com.nuvio.tv.data.mediaserver.silo.SiloArtworkInterceptor
 import com.nuvio.tv.data.mediaserver.silo.SiloArtworkRefresher
 import com.nuvio.tv.data.repository.LibraryStatusAutomation
-import com.nuvio.tv.data.simkl.SimklAnimeIdPreferenceHolder
 import com.nuvio.tv.ui.screens.home.HomeCatalogPrefetcher
 import com.nuvio.tv.ui.screens.settings.MemoryBudget
 import dagger.Lazy
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
 import dagger.hilt.android.HiltAndroidApp
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
 import okhttp3.Cookie
 import okhttp3.CookieJar
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
-import javax.inject.Inject
+
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+internal interface NuvioApplicationEntryPoint {
+    fun androidTvChannelSyncService(): Lazy<AndroidTvChannelSyncService>
+    fun sentrySettingsDataStore(): SentrySettingsDataStore
+    fun imagePerformancePreferences(): ImagePerformancePreferences
+    fun serverUserStateProjection(): Lazy<ServerUserStateProjection>
+    fun libraryStatusAutomation(): Lazy<LibraryStatusAutomation>
+    fun plexArtworkSigner(): Lazy<PlexArtworkSigner>
+    fun siloArtworkRefresher(): Lazy<SiloArtworkRefresher>
+    fun homeCatalogPrefetcher(): Lazy<HomeCatalogPrefetcher>
+}
 
 @HiltAndroidApp
 class NuvioApplication : Application(), SingletonImageLoader.Factory {
 
-    @Inject lateinit var androidTvChannelSyncService: Lazy<AndroidTvChannelSyncService>
-    @Inject lateinit var sentrySettingsDataStore: SentrySettingsDataStore
-    @Inject lateinit var imagePerformancePreferences: ImagePerformancePreferences
-    @Inject lateinit var simklAnimeIdPreferenceHolder: SimklAnimeIdPreferenceHolder
-    @Inject lateinit var serverUserStateProjection: Lazy<ServerUserStateProjection>
-    @Inject lateinit var libraryStatusAutomation: Lazy<LibraryStatusAutomation>
-    @Inject lateinit var plexArtworkSigner: Lazy<PlexArtworkSigner>
-    @Inject lateinit var siloArtworkRefresher: Lazy<SiloArtworkRefresher>
-    @Inject lateinit var homeCatalogPrefetcher: Lazy<HomeCatalogPrefetcher>
-
     private val appStartupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val deferredServicesStarted = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val applicationServices: NuvioApplicationEntryPoint? by lazy(LazyThreadSafetyMode.NONE) {
+        if (BuildConfig.ZEN_TV_ONLY) null
+        else EntryPointAccessors.fromApplication(this, NuvioApplicationEntryPoint::class.java)
+    }
 
     fun startDeferredServices() {
         if (!deferredServicesStarted.compareAndSet(false, true)) return
+        val services = applicationServices ?: return
         appStartupScope.launch {
-            androidTvChannelSyncService.get().start()
+            services.androidTvChannelSyncService().get().start()
         }
         appStartupScope.launch {
-            libraryStatusAutomation.get().start()
+            services.libraryStatusAutomation().get().start()
         }
     }
 
@@ -118,23 +127,29 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
         // Before super.onCreate(): Hilt creates injected services there, and the budget is read once.
         MemoryBudget.init(this)
         super.onCreate()
-        registerActivityLifecycleCallbacks(com.nuvio.tv.core.usenet.UsenetAppLifecycle())
-        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
-            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
-                if (activity is MainActivity) {
-                    appStartupScope.launch { homeCatalogPrefetcher.get().startIfNeeded() }
-                    appStartupScope.launch { serverUserStateProjection.get().start() }
+        if (!BuildConfig.ZEN_TV_ONLY) {
+            registerActivityLifecycleCallbacks(com.nuvio.tv.core.usenet.UsenetAppLifecycle())
+            registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+                override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
+                    if (activity is MainActivity) {
+                        val services = applicationServices
+                            ?: error("Nuvio application services are unavailable.")
+                        appStartupScope.launch { services.homeCatalogPrefetcher().get().startIfNeeded() }
+                        appStartupScope.launch { services.serverUserStateProjection().get().start() }
+                    }
                 }
-            }
-            override fun onActivityStarted(activity: Activity) = Unit
-            override fun onActivityResumed(activity: Activity) = Unit
-            override fun onActivityPaused(activity: Activity) = Unit
-            override fun onActivityStopped(activity: Activity) = Unit
-            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
-            override fun onActivityDestroyed(activity: Activity) = Unit
-        })
-        SentryInitializer.start(this, sentrySettingsDataStore)
-        PluginRuntimeHooks.onApplicationCreate(this)
+                override fun onActivityStarted(activity: Activity) = Unit
+                override fun onActivityResumed(activity: Activity) = Unit
+                override fun onActivityPaused(activity: Activity) = Unit
+                override fun onActivityStopped(activity: Activity) = Unit
+                override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+                override fun onActivityDestroyed(activity: Activity) = Unit
+            })
+            val services = applicationServices
+                ?: error("Nuvio application services are unavailable.")
+            SentryInitializer.start(this, services.sentrySettingsDataStore())
+            PluginRuntimeHooks.onApplicationCreate(this)
+        }
         // Load locale synchronously so it's available before Activity.attachBaseContext.
         // SharedPreferences reads are fast (cached in memory after first access).
         val tag = getSharedPreferences("app_locale", Context.MODE_PRIVATE)
@@ -144,6 +159,13 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
 
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     override fun newImageLoader(context: android.content.Context): ImageLoader {
+        if (BuildConfig.ZEN_TV_ONLY) {
+            return ImageLoader.Builder(context)
+                .components { add(SvgDecoder.Factory()) }
+                .build()
+        }
+        val services = applicationServices
+            ?: error("Nuvio image services are unavailable.")
         val imageOkHttpClient by lazy {
             val imageDispatcher = okhttp3.Dispatcher().apply {
                 maxRequests = 32
@@ -156,9 +178,9 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
                 .connectTimeout(4, TimeUnit.SECONDS)
                 .readTimeout(5, TimeUnit.SECONDS)
                 .callTimeout(8, TimeUnit.SECONDS)
-                .addInterceptor(PlexArtworkInterceptor { if (::plexArtworkSigner.isInitialized) plexArtworkSigner.get() else null })
-                .addNetworkInterceptor(PlexArtworkInterceptor.Token { if (::plexArtworkSigner.isInitialized) plexArtworkSigner.get() else null })
-                .addInterceptor(SiloArtworkInterceptor({ if (::siloArtworkRefresher.isInitialized) siloArtworkRefresher.get() else null }))
+                .addInterceptor(PlexArtworkInterceptor { services.plexArtworkSigner().get() })
+                .addNetworkInterceptor(PlexArtworkInterceptor.Token { services.plexArtworkSigner().get() })
+                .addInterceptor(SiloArtworkInterceptor({ services.siloArtworkRefresher().get() }))
                 .addInterceptor { chain ->
                     try {
                         chain.proceed(chain.request())
@@ -177,7 +199,7 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
 
         return ImageLoader.Builder(this)
             .components {
-                add(HardwareBitmapSettingInterceptor { imagePerformancePreferences.hardwareBitmapsEnabled })
+                add(HardwareBitmapSettingInterceptor { services.imagePerformancePreferences().hardwareBitmapsEnabled })
                 add(CustomPosterFallbackInterceptor())
                 if (Build.VERSION.SDK_INT >= 28) {
                     add(AnimatedImageDecoder.Factory())
@@ -233,7 +255,7 @@ class NuvioApplication : Application(), SingletonImageLoader.Factory {
             .crossfade(false)
             .precision(coil3.size.Precision.INEXACT)
             .allowHardware(false)
-            .allowRgb565(imagePerformancePreferences.rgb565Enabled)
+            .allowRgb565(services.imagePerformancePreferences().rgb565Enabled)
             .bitmapFactoryMaxParallelism(4)
             .build()
     }

@@ -242,8 +242,10 @@ internal fun ZinaCatalogScreen(
                     Text(
                         if (entry.streamUrl != null) {
                             stringResource(R.string.zina_watch)
-                        } else {
+                        } else if (entry.nextPageUrl != null) {
                             stringResource(R.string.zina_open)
+                        } else {
+                            stringResource(R.string.zina_unavailable)
                         },
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold
