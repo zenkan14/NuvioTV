@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -32,6 +34,7 @@ import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
+import com.nuvio.tv.ui.screens.settings.ZinaMacAddressSettingsCard
 import com.nuvio.tv.ui.screens.zina.ZinaCatalogScreen
 import com.nuvio.tv.ui.screens.zina.ZinaCatalogSection
 import com.nuvio.tv.ui.theme.NuvioTheme
@@ -44,9 +47,16 @@ class ZenTvActivity : androidx.activity.ComponentActivity() {
         setContent {
             NuvioTheme {
                 var section by rememberSaveable { mutableStateOf(ZinaCatalogSection.LIVE_TV) }
+                var showZinaSettings by rememberSaveable { mutableStateOf(false) }
                 var playback by remember { mutableStateOf<ZenPlayback?>(null) }
 
-                BackHandler(enabled = playback != null) { playback = null }
+                BackHandler(enabled = playback != null || showZinaSettings) {
+                    if (playback != null) {
+                        playback = null
+                    } else {
+                        showZinaSettings = false
+                    }
+                }
                 if (playback == null) {
                     Column(
                         modifier = Modifier.fillMaxSize(),
@@ -67,25 +77,51 @@ class ZenTvActivity : androidx.activity.ComponentActivity() {
                                 ZinaCatalogSection.SERIES to R.string.zina_series
                             ).forEach { (tab, label) ->
                                 if (section == tab) {
-                                    Button(onClick = { section = tab }) {
+                                    Button(onClick = {
+                                        section = tab
+                                        showZinaSettings = false
+                                    }) {
                                         Text(stringResource(label))
                                     }
                                 } else {
-                                    OutlinedButton(onClick = { section = tab }) {
+                                    OutlinedButton(onClick = {
+                                        section = tab
+                                        showZinaSettings = false
+                                    }) {
                                         Text(stringResource(label))
                                     }
                                 }
                             }
-                        }
-                        Box(modifier = Modifier.weight(1f)) {
-                            ZinaCatalogScreen(
-                                section = section,
-                                onPlay = { _, entry, headers ->
-                                    entry.streamUrl?.takeIf(String::isNotBlank)?.let { url ->
-                                        playback = ZenPlayback(url, entry.title, headers)
-                                    }
+                            if (showZinaSettings) {
+                                Button(onClick = { showZinaSettings = false }) {
+                                    Text(stringResource(R.string.action_back))
                                 }
-                            )
+                            } else {
+                                OutlinedButton(onClick = { showZinaSettings = true }) {
+                                    Text(stringResource(R.string.zina_settings_title))
+                                }
+                            }
+                        }
+                        if (showZinaSettings) {
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                                    .verticalScroll(rememberScrollState())
+                            ) {
+                                ZinaMacAddressSettingsCard()
+                            }
+                        } else {
+                            Box(modifier = Modifier.weight(1f)) {
+                                ZinaCatalogScreen(
+                                    section = section,
+                                    onPlay = { _, entry, headers ->
+                                        entry.streamUrl?.takeIf(String::isNotBlank)?.let { url ->
+                                            playback = ZenPlayback(url, entry.title, headers)
+                                        }
+                                    }
+                                )
+                            }
                         }
                     }
                 } else {

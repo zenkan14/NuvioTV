@@ -3,6 +3,7 @@ package com.nuvio.tv.ui.screens.zina
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nuvio.tv.data.local.ZinaDevicePreferences
 import com.nuvio.tv.data.zina.ZinaAccountDetails
 import com.nuvio.tv.data.zina.ZinaCatalogEntry
 import com.nuvio.tv.data.zina.ZinaCatalogRepository
@@ -17,6 +18,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -74,7 +76,8 @@ internal fun vodHomeNavigationItems(
 
 @HiltViewModel
 internal class ZinaCatalogViewModel @Inject constructor(
-    private val repository: ZinaCatalogRepository
+    private val repository: ZinaCatalogRepository,
+    devicePreferences: ZinaDevicePreferences
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ZinaCatalogUiState())
     val uiState = _uiState.asStateFlow()
@@ -83,6 +86,19 @@ internal class ZinaCatalogViewModel @Inject constructor(
     private var pageStack: List<ZinaCatalogPage> = emptyList()
     private var liveEntries: List<ZinaCatalogEntry> = emptyList()
     private var loadGeneration = 0
+
+    init {
+        viewModelScope.launch {
+            var previousMacAddress: String? = null
+            devicePreferences.resolvedMacAddress.collect { macAddress ->
+                val changed = previousMacAddress != null && previousMacAddress != macAddress
+                previousMacAddress = macAddress
+                if (changed && activeSession != null) {
+                    load(_uiState.value.section, forceRefresh = true)
+                }
+            }
+        }
+    }
 
     fun load(section: ZinaCatalogSection, forceRefresh: Boolean = false) {
         if (!forceRefresh && _uiState.value.section == section && activeSession != null) return

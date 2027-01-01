@@ -337,7 +337,7 @@
     <string name="appearance_language_restart_hint">Restart the app to apply the language change.</string>
 
     <string name="zina_mac_address_title">Zina TV MAC addresses</string>
-    <string name="zina_mac_address_description">Add and select a MAC address to use for Zina TV authentication.</string>
+    <string name="zina_mac_address_description">Add and select a MAC address assigned to your own Zina TV subscription.</string>
     <string name="zina_api_credentials_title">Zina API credentials</string>
     <string name="zina_api_credentials_description">Enter authorized API credentials. Values are encrypted on this device and masked in the form.</string>
     <string name="zina_api_hash_label">API hash</string>
