@@ -151,10 +151,15 @@ internal fun resolveZinaApiCredentials(
 }
 
 internal fun zinaUserAgent(
-    androidRelease: String = Build.VERSION.RELEASE,
-    deviceModel: String = Build.MODEL,
-    buildId: String = Build.ID
-): String = "Dalvik/2.1.0 (Linux; U; Android $androidRelease; $deviceModel Build/$buildId)"
+    androidRelease: String? = Build.VERSION.RELEASE,
+    deviceModel: String? = Build.MODEL,
+    buildId: String? = Build.ID
+): String {
+    val release = androidRelease?.takeIf(String::isNotBlank) ?: "unknown"
+    val model = deviceModel?.takeIf(String::isNotBlank) ?: "unknown"
+    val id = buildId?.takeIf(String::isNotBlank) ?: "unknown"
+    return "Dalvik/2.1.0 (Linux; U; Android $release; $model Build/$id)"
+}
 
 internal fun isHttpUrl(url: String): Boolean =
     url.startsWith("http://", ignoreCase = true) || url.startsWith("https://", ignoreCase = true)

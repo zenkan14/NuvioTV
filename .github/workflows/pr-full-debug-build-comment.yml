@@ -28,7 +28,7 @@ jobs:
             const params = { ...context.repo, run_id: run.id, per_page: 100 };
             const passed = run.conclusion === "success";
             const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, params);
-            const apk = artifacts.find(item => item.name === "app-full-universal-debug.apk" && !item.expired);
+            const apk = artifacts.find(item => item.name === "app-full-arm64-v8a-debug.apk" && !item.expired);
             if (passed && !apk) return;
             const jobs = passed ? [] : await github.paginate(github.rest.actions.listJobsForWorkflowRun, params);
 
@@ -59,7 +59,7 @@ jobs:
             if (failures.size) lines.push("", "**Failed tests**", ...Array.from(failures, name => `- ${name}`));
 
             const links = [`[Results and reports](${run.html_url})`];
-            if (apk) links.push(`[Download Full debug APK](${run.html_url}/artifacts/${apk.id})`);
+            if (apk) links.push(`[Download arm64 Full debug APK](${run.html_url}/artifacts/${apk.id})`);
             lines.push("", links.join(" · "));
 
             const pulls = await github.paginate(github.rest.pulls.list, {
