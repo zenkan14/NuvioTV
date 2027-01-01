@@ -60,7 +60,7 @@ class ZinaAuthApiTest {
                     "app", "ac", "mc", "mac_address", "x-user-id", "x-platform",
                     "model", "version", "device", "api", "hash", "target", "device_id", "key"
                 ),
-                requestUrl.queryParameterNames()
+                requestUrl.queryParameterNames
             )
             assertEquals("fixture-agent", request.getHeader("User-Agent"))
             assertEquals("gzip", request.getHeader("Accept-Encoding"))

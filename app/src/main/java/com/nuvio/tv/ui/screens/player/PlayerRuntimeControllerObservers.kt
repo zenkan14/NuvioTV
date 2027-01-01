@@ -30,6 +30,7 @@ internal data class SubtitleFetchRequest(
 )
 
 internal fun PlayerRuntimeController.buildSubtitleFetchRequest(): SubtitleFetchRequest? {
+    if (!PlayerPlaybackNetworking.shouldLookupExternalMetadata(currentHeaders)) return null
     val id = contentId ?: return null
     val type = contentType ?: return null
     return SubtitleFetchRequest(

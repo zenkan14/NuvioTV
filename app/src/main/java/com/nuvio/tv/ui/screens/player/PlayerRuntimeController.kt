@@ -873,7 +873,7 @@ class PlayerRuntimeController(
         observeSubtitleSettings()
         if (contentType.equals("cloud", ignoreCase = true)) {
             initializeCloudPlaybackSequence()
-        } else {
+        } else if (PlayerPlaybackNetworking.shouldLookupExternalMetadata(currentHeaders)) {
             fetchMetaDetails(contentId, contentType)
         }
         observeBlurUnwatchedEpisodes()

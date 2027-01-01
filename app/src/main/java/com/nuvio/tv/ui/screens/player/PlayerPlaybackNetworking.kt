@@ -146,6 +146,9 @@ internal object PlayerPlaybackNetworking {
                 value.equals("android_live_tv_v4", ignoreCase = true)
         }
 
+    internal fun shouldLookupExternalMetadata(headers: Map<String, String>): Boolean =
+        !isZinaPlayback(headers)
+
     internal fun shouldProbeZinaStreamMimeType(
         headers: Map<String, String>,
         mimeType: String?

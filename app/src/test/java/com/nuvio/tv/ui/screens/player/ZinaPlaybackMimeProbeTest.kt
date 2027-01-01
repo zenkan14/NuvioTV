@@ -20,6 +20,12 @@ class ZinaPlaybackMimeProbeTest {
     }
 
     @Test
+    fun `does not look up external metadata for Zina provider-local ids`() {
+        assertFalse(PlayerPlaybackNetworking.shouldLookupExternalMetadata(zinaHeaders))
+        assertTrue(PlayerPlaybackNetworking.shouldLookupExternalMetadata(emptyMap()))
+    }
+
+    @Test
     fun `does not override explicit formats or probe non-Zina streams`() {
         assertFalse(
             PlayerPlaybackNetworking.shouldProbeZinaStreamMimeType(
