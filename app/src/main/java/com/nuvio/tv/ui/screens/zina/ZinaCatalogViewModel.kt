@@ -12,6 +12,7 @@ import com.nuvio.tv.data.zina.ZinaCategory
 import com.nuvio.tv.data.zina.ZinaInactiveAccountException
 import com.nuvio.tv.data.zina.ZinaSubCategory
 import com.nuvio.tv.data.zina.ZinaVodSection
+import com.nuvio.tv.data.zina.isBalancerBacked
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.IOException
 import javax.inject.Inject

@@ -21,7 +21,7 @@ internal data class ZinaAuthExchange(
 )
 
 @Singleton
-class ZinaAuthService @Inject constructor(
+internal class ZinaAuthService @Inject constructor(
     private val preferences: ZinaDevicePreferences,
     private val api: ZinaAuthApi,
     private val balancerResolver: ZinaBalancerResolver
