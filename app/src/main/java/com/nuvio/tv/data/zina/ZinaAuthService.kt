@@ -23,7 +23,8 @@ internal data class ZinaAuthExchange(
 @Singleton
 class ZinaAuthService @Inject constructor(
     private val preferences: ZinaDevicePreferences,
-    private val api: ZinaAuthApi
+    private val api: ZinaAuthApi,
+    private val balancerResolver: ZinaBalancerResolver
 ) {
     internal suspend fun authenticate(parameters: Map<String, String> = emptyMap()): ZinaAuthExchange {
         val macAddress = preferences.resolvedMacAddress.first()
@@ -96,6 +97,12 @@ class ZinaAuthService @Inject constructor(
         val body = responseBody?.use { it.readUtf8(response.headers()["Content-Encoding"]) }
         return ZinaFetchedResponse(response.code(), body)
     }
+
+    internal suspend fun resolveBalancer(
+        endpoint: String,
+        contentPrefix: String,
+        headers: Map<String, String>
+    ): String = balancerResolver.resolve(endpoint, contentPrefix, headers)
 }
 
 internal data class ZinaFetchedResponse(

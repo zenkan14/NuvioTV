@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -35,6 +36,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nuvio.tv.R
 import com.nuvio.tv.data.zina.ZinaCatalogEntry
+import com.nuvio.tv.data.zina.isBalancerBacked
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun ZinaCatalogScreen(
@@ -43,8 +46,22 @@ internal fun ZinaCatalogScreen(
     viewModel: ZinaCatalogViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val playbackScope = rememberCoroutineScope()
     LaunchedEffect(section) { viewModel.load(section) }
     BackHandler(enabled = state.canGoBack) { viewModel.goBack() }
+
+    fun handleEntryClick(entry: ZinaCatalogEntry) {
+        when {
+            !entry.streamUrl.isNullOrBlank() ->
+                onPlay(section, entry, state.playbackHeaders)
+            section == ZinaCatalogSection.LIVE_TV && entry.isBalancerBacked() ->
+                playbackScope.launch {
+                    val playback = viewModel.resolveBalancerPlayback(entry) ?: return@launch
+                    onPlay(section, entry.copy(streamUrl = playback.url), playback.headers)
+                }
+            else -> viewModel.openEntry(entry)
+        }
+    }
 
     val title = when (section) {
         ZinaCatalogSection.LIVE_TV -> stringResource(R.string.zina_live_tv)
@@ -162,13 +179,7 @@ internal fun ZinaCatalogScreen(
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(state.vodCategories, key = ZinaEntryKey) { entry ->
                         OutlinedButton(
-                            onClick = {
-                                if (!entry.streamUrl.isNullOrBlank()) {
-                                    onPlay(section, entry, state.playbackHeaders)
-                                } else {
-                                    viewModel.openEntry(entry)
-                                }
-                            }
+                            onClick = { handleEntryClick(entry) }
                         ) {
                             Text(entry.title, maxLines = 1)
                         }
@@ -216,13 +227,7 @@ internal fun ZinaCatalogScreen(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable {
-                        if (!entry.streamUrl.isNullOrBlank()) {
-                            onPlay(section, entry, state.playbackHeaders)
-                        } else {
-                            viewModel.openEntry(entry)
-                        }
-                    },
+                    .clickable { handleEntryClick(entry) },
                 shape = RoundedCornerShape(12.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant
             ) {

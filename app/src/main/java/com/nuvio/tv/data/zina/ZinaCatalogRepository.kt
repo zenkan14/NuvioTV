@@ -139,6 +139,20 @@ internal class ZinaCatalogRepository @Inject constructor(
         return parsePageBody(response.body, title, session.tokenKeySuffix)
     }
 
+    suspend fun resolveBalancer(
+        entry: ZinaCatalogEntry,
+        session: ZinaCatalogSession
+    ): String {
+        if (!entry.isBalancerBacked()) {
+            throw IOException("Zina channel does not contain a supported balancer link.")
+        }
+        val endpoint = entry.channelUrl
+            ?: throw IOException("Zina balancer channel is missing its endpoint.")
+        val contentPrefix = entry.prefix
+            ?: throw IOException("Zina balancer channel is missing its content token.")
+        return authService.resolveBalancer(endpoint, contentPrefix, session.headers)
+    }
+
     private fun resolveVodSection(
         section: ZinaVodSection,
         resolve: (String) -> String?

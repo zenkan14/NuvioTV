@@ -36,7 +36,7 @@ For Zina-enabled builds, provide `ZINA_API_HASH`, `ZINA_API_KEY`, and `ZINA_APP_
 
 For GitHub Actions, add repository secrets under **Settings → Secrets and variables → Actions**. The three required secrets are `ZINA_API_HASH`, `ZINA_API_KEY`, and `ZINA_APP_AUTH_TOKEN`. Add the six AES secrets above when Zina returns encrypted payloads or links. The workflows map these secrets in `.github/workflows/build-debug.yml` and `.github/workflows/pr-full-debug-build.yml`; `app/build.gradle.kts` passes them into `BuildConfig`, where `AuthConfig.kt` and `ZinaTokenDecoder.kt` consume them. The repository does not contain the secret values: obtain them from your authorized Zina app/service configuration, and do not paste them into tracked source or commit diagnostic logs.
 
-The Zen TV launcher exposes a **Zina TV settings** button for adding and selecting a custom MAC address. The selected MAC is saved on-device, so no `ZINA_MAC` Actions secret is needed; use only a MAC assigned to your own Zina subscription. Balancer-backed channel rows still require Zina's redirect-resolver behavior; until that contract is integrated, they show an unavailable explanation rather than silently doing nothing.
+The Zen TV launcher exposes a **Zina TV settings** button for adding and selecting a custom MAC address. The selected MAC is saved on-device, so no `ZINA_MAC` Actions secret is needed; use only a MAC assigned to your own Zina subscription. Balancer-backed Live TV channels resolve through Zina's `/content/balancer` endpoint when selected; the app captures the redirect before playback so session credentials are not forwarded to the stream host.
 
 ## License
 

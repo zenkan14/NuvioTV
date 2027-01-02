@@ -44,6 +44,11 @@ internal data class ZinaCatalogUiState(
     val playbackHeaders: Map<String, String> = emptyMap()
 )
 
+internal data class ZinaResolvedPlayback(
+    val url: String,
+    val headers: Map<String, String>
+)
+
 private data class ZinaCatalogPage(
     val title: String,
     val entries: List<ZinaCatalogEntry>,
@@ -175,7 +180,7 @@ internal class ZinaCatalogViewModel @Inject constructor(
     fun openEntry(entry: ZinaCatalogEntry) {
         val url = entry.nextPageUrl
         if (url == null) {
-            _uiState.update { it.copy(error = "Zina returned neither a stream URL nor a content-page URL for this item. Balancer-backed channels need Zina's redirect resolver.") }
+            _uiState.update { it.copy(error = "Zina returned neither a stream URL nor a content-page URL for this item.") }
             return
         }
         val session = activeSession ?: return
@@ -203,6 +208,40 @@ internal class ZinaCatalogViewModel @Inject constructor(
                 if (generation != loadGeneration) return@launch
                 Log.e(TAG, "Unable to open Zina content page", exception)
                 _uiState.update { it.copy(isLoading = false, error = userFacingError(exception)) }
+            }
+        }
+    }
+
+    suspend fun resolveBalancerPlayback(entry: ZinaCatalogEntry): ZinaResolvedPlayback? {
+        val session = activeSession
+        if (session == null) {
+            _uiState.update { it.copy(error = "Zina session is not ready. Refresh and try again.") }
+            return null
+        }
+        if (!entry.isBalancerBacked()) {
+            _uiState.update { it.copy(error = "Zina channel does not contain a supported balancer link.") }
+            return null
+        }
+        val generation = ++loadGeneration
+        _uiState.update { it.copy(isLoading = true, error = null) }
+        return try {
+            val url = repository.resolveBalancer(entry, session)
+            if (generation != loadGeneration) return null
+            ZinaResolvedPlayback(
+                url = url,
+                headers = session.headers.filterKeys { it.equals("User-Agent", ignoreCase = true) }
+            )
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            if (generation == loadGeneration) {
+                Log.e(TAG, "Unable to resolve Zina balancer channel", exception)
+                _uiState.update { it.copy(error = userFacingError(exception)) }
+            }
+            null
+        } finally {
+            if (generation == loadGeneration) {
+                _uiState.update { it.copy(isLoading = false) }
             }
         }
     }

@@ -5,6 +5,7 @@ import com.squareup.moshi.Moshi
 import java.io.IOException
 import java.nio.charset.StandardCharsets
 import java.util.Base64
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 internal data class ZinaCategory(
     val id: String,
@@ -47,6 +48,14 @@ internal data class ZinaCatalogEntry(
     val replyStatus: String? = null,
     val auth: Int? = null
 )
+
+internal fun ZinaCatalogEntry.isBalancerBacked(): Boolean {
+    if (prefix.isNullOrBlank()) return false
+    val channel = channelUrl?.toHttpUrlOrNull() ?: return false
+    val domainUrl = domain?.toHttpUrlOrNull()
+    return channel.encodedPath.trimEnd('/').equals("/content/balancer", ignoreCase = true) &&
+        (domainUrl == null || domainUrl.host == channel.host)
+}
 
 internal data class ZinaVodSection(
     val listUrl: String?,

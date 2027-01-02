@@ -220,6 +220,7 @@ class ZinaContentParserTest {
         assertEquals("http://stream.example/content/balancer", channel.domain)
         assertNull(channel.streamUrl)
         assertNull(channel.nextPageUrl)
+        assertTrue(channel.isBalancerBacked())
 
         val payload = ZinaContentParser.parseLoginPayload(
             """
