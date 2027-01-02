@@ -9,7 +9,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
-internal class ZinaBalancerResolver @Inject constructor(
+class ZinaBalancerResolver @Inject constructor(
     @Named("zina-balancer") private val client: OkHttpClient
 ) {
     suspend fun resolve(
