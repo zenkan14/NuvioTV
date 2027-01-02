@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="com.android.providers.tv.permission.READ_EPG_DATA" tools:node="remove" />
+    <uses-permission android:name="com.android.providers.tv.permission.WRITE_EPG_DATA" tools:node="remove" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" tools:node="remove" />
+
+    <application>
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            tools:node="remove" />
+
+        <receiver
+            android:name=".core.sync.androidtv.TvChannelBootReceiver"
+            tools:node="remove" />
+        <service
+            android:name=".core.sync.androidtv.TvChannelRefreshJobService"
+            tools:node="remove" />
+        <service
+            android:name=".core.player.ExternalPlaybackKeepAliveService"
+            tools:node="remove" />
+
+        <activity
+            android:name=".MainActivity"
+            tools:node="remove" />
+        <activity
+            android:name=".launcher.AppIconDefault"
+            tools:node="remove" />
+        <activity
+            android:name=".launcher.AppIconArcticBlue"
+            tools:node="remove" />
+        <activity
+            android:name=".launcher.AppIconEmerald"
+            tools:node="remove" />
+        <activity
+            android:name=".launcher.AppIconRoseGold"
+            tools:node="remove" />
+        <activity
+            android:name=".launcher.AppIconCopper"
+            tools:node="remove" />
+        <activity
+            android:name=".launcher.AppIconGraphite"
+            tools:node="remove" />
+
+        <activity
+            android:name=".ZenTvActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|navigation|layoutDirection|fontScale|locale"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.MyApplication.Launcher">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

@@ -2,17 +2,27 @@ package com.nuvio.tv.data.zina
 
 import com.squareup.moshi.JsonDataException
 import com.squareup.moshi.Moshi
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.io.IOException
 import java.nio.charset.StandardCharsets
 import java.util.Base64
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 internal data class ZinaCategory(
     val id: String,
     val name: String,
     val count: Int?,
     val downloadUrl: String?,
-    val iconUrl: String?
+    val iconUrl: String?,
+    val icon2Url: String? = null,
+    val countTimeShift: Int? = null,
+    val sub: Int? = null
+)
+
+internal data class ZinaSubCategory(
+    val id: String,
+    val name: String,
+    val flag: String?,
+    val languageId: Int?
 )
 
 internal data class ZinaCatalogEntry(
@@ -24,8 +34,28 @@ internal data class ZinaCatalogEntry(
     val seasonNumber: Int? = null,
     val episodeNumber: Int? = null,
     val unresolvedLink: String? = null,
-    val unresolvedLinkIsPlayback: Boolean = false
+    val unresolvedLinkIsPlayback: Boolean = false,
+    val order: Int? = null,
+    val sub: Int? = null,
+    val favorite: Boolean = false,
+    val language: Int? = null,
+    val timeshift: String? = null,
+    val additional: String? = null,
+    val prefix: String? = null,
+    val channelUrl: String? = null,
+    val domain: String? = null,
+    val reply: String? = null,
+    val replyStatus: String? = null,
+    val auth: Int? = null
 )
+
+internal fun ZinaCatalogEntry.isBalancerBacked(): Boolean {
+    if (prefix.isNullOrBlank()) return false
+    val channel = channelUrl?.toHttpUrlOrNull() ?: return false
+    val domainUrl = domain?.toHttpUrlOrNull()
+    return channel.encodedPath.trimEnd('/').equals("/content/balancer", ignoreCase = true) &&
+        (domainUrl == null || domainUrl.host == channel.host)
+}
 
 internal data class ZinaVodSection(
     val listUrl: String?,
@@ -36,6 +66,7 @@ internal data class ZinaLoginPayload(
     val account: ZinaAccountDetails,
     val keyLogin: String?,
     val categories: List<ZinaCategory>,
+    val subCategories: List<ZinaSubCategory>,
     val movies: ZinaVodSection,
     val series: ZinaVodSection
 )
@@ -56,6 +87,10 @@ internal object ZinaContentParser {
             keyLogin = candidates.firstString("key_login", "keyLogin"),
             categories = parseCategories(
                 candidates.firstValue("category", "categories", "live_tv", "live", "channels"),
+                moshi
+            ),
+            subCategories = parseSubCategories(
+                candidates.firstValue("sub_language", "subLanguage", "sub-language", "sub_categories"),
                 moshi
             ),
             movies = parseVodSection(
@@ -132,11 +167,35 @@ internal object ZinaContentParser {
                     ?: map["count_stream_on"].toIntOrNull()
                     ?: map["count"].toIntOrNull(),
                 downloadUrl = map.firstString("download", "download-v2", "url", "link"),
-                iconUrl = map.firstString("icon", "image", "logo")
+                iconUrl = map.firstString("icon", "image", "logo"),
+                icon2Url = map.firstString("icon_2", "icon2"),
+                countTimeShift = map["countTimeShiftOn"].toIntOrNull()
+                    ?: map["count_time_shift_on"].toIntOrNull(),
+                sub = map["sub"].toIntOrNull()
             )
         }
         is Map<*, *> -> parseCategories(value.firstValue("items", "list", "data", "category", "categories"), moshi)
         is String -> parseJson(value, moshi)?.let { parseCategories(it, moshi) }.orEmpty()
+        else -> emptyList()
+    }
+
+    private fun parseSubCategories(value: Any?, moshi: Moshi): List<ZinaSubCategory> = when (value) {
+        is List<*> -> value.mapNotNull { item ->
+            val map = item as? Map<*, *> ?: return@mapNotNull null
+            val id = map.firstString("id") ?: return@mapNotNull null
+            ZinaSubCategory(
+                id = id,
+                name = map.firstString("name", "language_name") ?: "Unknown",
+                flag = map.firstString("flag"),
+                languageId = map["languageId"].toIntOrNull()
+                    ?: map["language_id"].toIntOrNull()
+            )
+        }
+        is Map<*, *> -> parseSubCategories(
+            value.firstValue("items", "list", "data", "sub_language"),
+            moshi
+        )
+        is String -> parseJson(value, moshi)?.let { parseSubCategories(it, moshi) }.orEmpty()
         else -> emptyList()
     }
 
@@ -272,19 +331,9 @@ internal object ZinaContentParser {
                 unresolvedLinkIsPlayback = isPlaybackLink
             }
         }
-        if (streamUrl == null) {
-            val baseUrl = map.firstString("channel_url", "domain")
-            val prefix = map.firstString("prefix")
-            if (!baseUrl.isNullOrBlank() && !prefix.isNullOrBlank()) {
-                baseUrl.toHttpUrlOrNull()
-                    ?.newBuilder()
-                    ?.setQueryParameter("prefix", prefix)
-                    ?.build()
-                    ?.toString()
-                    ?.let { streamUrl = it }
-            }
-        }
-        if (streamUrl == null && nextPageUrl == null && unresolvedLink == null) return null
+        if (streamUrl == null && nextPageUrl == null && unresolvedLink == null &&
+            id.isNullOrBlank() && title.isNullOrBlank()
+        ) return null
         if (nextPageUrl == null && unresolvedLink != null) nextPageUrl = unresolvedLink
         val resolvedTitle = title?.takeIf(String::isNotBlank)
             ?: streamUrl?.substringAfterLast('/')?.takeIf(String::isNotBlank)
@@ -298,7 +347,19 @@ internal object ZinaContentParser {
             seasonNumber = map.firstValue("season", "season_number", "seasonNumber").toIntOrNull(),
             episodeNumber = map.firstValue("episode", "episode_number", "episodeNumber").toIntOrNull(),
             unresolvedLink = unresolvedLink,
-            unresolvedLinkIsPlayback = unresolvedLinkIsPlayback
+            unresolvedLinkIsPlayback = unresolvedLinkIsPlayback,
+            order = map["order"].toIntOrNull(),
+            sub = map["sub"].toIntOrNull(),
+            favorite = map["favorite"].toBooleanOrNull() ?: false,
+            language = map["language"].toIntOrNull(),
+            timeshift = map.firstString("timeshift", "timeShift", "timeshift_url"),
+            additional = map.firstString("additional"),
+            prefix = map.firstString("prefix"),
+            channelUrl = map.firstString("channel_url", "channelUrl"),
+            domain = map.firstString("domain"),
+            reply = map.firstString("reply", "replayDelay"),
+            replyStatus = map.firstString("reply-status", "reply_status"),
+            auth = map["auth"].toIntOrNull()
         )
     }
 
@@ -418,6 +479,17 @@ internal object ZinaContentParser {
             java.lang.Integer.parseInt(trim())
         } catch (_: NumberFormatException) {
             null
+        }
+        else -> null
+    }
+
+    private fun Any?.toBooleanOrNull(): Boolean? = when (this) {
+        is Boolean -> this
+        is Number -> this.toInt() != 0
+        is String -> when (trim().lowercase()) {
+            "1", "true", "yes", "on" -> true
+            "0", "false", "no", "off" -> false
+            else -> null
         }
         else -> null
     }

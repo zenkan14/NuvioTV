@@ -1,9 +1,7 @@
 package com.nuvio.tv.data.zina
 
 import android.os.Build
-import com.nuvio.tv.BuildConfig
 import com.nuvio.tv.data.local.ZinaApiCredentials
-import com.nuvio.tv.data.local.ZinaApiCredentialsStore
 import com.nuvio.tv.data.local.ZinaDevicePreferences
 import kotlinx.coroutines.flow.first
 import okhttp3.ResponseBody
@@ -25,20 +23,22 @@ internal data class ZinaAuthExchange(
 @Singleton
 class ZinaAuthService @Inject constructor(
     private val preferences: ZinaDevicePreferences,
-    private val credentialsStore: ZinaApiCredentialsStore,
-    private val api: ZinaAuthApi
+    private val api: ZinaAuthApi,
+    private val balancerResolver: ZinaBalancerResolver
 ) {
     internal suspend fun authenticate(parameters: Map<String, String> = emptyMap()): ZinaAuthExchange {
         val macAddress = preferences.resolvedMacAddress.first()
         val normalizedMac = MacAddress.normalize(macAddress)
             ?: throw IllegalStateException("Resolved Zina MAC address is not valid.")
-        val credentials = resolveZinaApiCredentials(
-            stored = credentialsStore.load(),
-            buildConfigApiHash = BuildConfig.ZINA_API_HASH,
-            buildConfigApiKey = BuildConfig.ZINA_API_KEY,
-            buildConfigAppAuthToken = BuildConfig.ZINA_APP_AUTH_TOKEN
-        ) ?: throw ZinaAuthConfigurationException(
-            "Zina API credentials are missing. Enter the API hash, API key, and app-auth token in Zina settings."
+        if (!AuthConfig.isConfigured) {
+            throw ZinaAuthConfigurationException(
+                "Zina authentication is not configured. Supply the authorized static key, hash, and app-auth token for this build."
+            )
+        }
+        val credentials = ZinaApiCredentials(
+            apiHash = AuthConfig.STATIC_HASH,
+            apiKey = AuthConfig.STATIC_KEY,
+            appAuthToken = AuthConfig.STATIC_AUTH_TOKEN
         )
         val headers = zinaRequestHeaders(normalizedMac, credentials.appAuthToken)
         val authenticationParameters = LinkedHashMap(parameters).apply {
@@ -97,6 +97,12 @@ class ZinaAuthService @Inject constructor(
         val body = responseBody?.use { it.readUtf8(response.headers()["Content-Encoding"]) }
         return ZinaFetchedResponse(response.code(), body)
     }
+
+    internal suspend fun resolveBalancer(
+        endpoint: String,
+        contentPrefix: String,
+        headers: Map<String, String>
+    ): String = balancerResolver.resolve(endpoint, contentPrefix, headers)
 }
 
 internal data class ZinaFetchedResponse(
@@ -152,10 +158,15 @@ internal fun resolveZinaApiCredentials(
 }
 
 internal fun zinaUserAgent(
-    androidRelease: String = Build.VERSION.RELEASE,
-    deviceModel: String = Build.MODEL,
-    buildId: String = Build.ID
-): String = "Dalvik/2.1.0 (Linux; U; Android $androidRelease; $deviceModel Build/$buildId)"
+    androidRelease: String? = Build.VERSION.RELEASE,
+    deviceModel: String? = Build.MODEL,
+    buildId: String? = Build.ID
+): String {
+    val release = androidRelease?.takeIf(String::isNotBlank) ?: "unknown"
+    val model = deviceModel?.takeIf(String::isNotBlank) ?: "unknown"
+    val id = buildId?.takeIf(String::isNotBlank) ?: "unknown"
+    return "Dalvik/2.1.0 (Linux; U; Android $release; $model Build/$id)"
+}
 
 internal fun isHttpUrl(url: String): Boolean =
     url.startsWith("http://", ignoreCase = true) || url.startsWith("https://", ignoreCase = true)

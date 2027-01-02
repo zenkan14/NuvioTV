@@ -221,22 +221,37 @@ android {
     productFlavors {
         create("full") {
             dimension = "distribution"
+            buildConfigField("boolean", "ZEN_TV_ONLY", "false")
             buildConfigField("boolean", "FEATURE_PLUGINS_ENABLED", "false")
             buildConfigField("boolean", "FEATURE_IN_APP_UPDATES_ENABLED", "false")
             buildConfigField("boolean", "FEATURE_IN_APP_TRAILERS_ENABLED", "false")
             buildConfigField("boolean", "FEATURE_EXTERNAL_TRAILERS_ENABLED", "false")
             buildConfigField("boolean", "FEATURE_EXTERNAL_PLAYBACK_KEEP_ALIVE_ENABLED", "false")
             buildConfigField("boolean", "FEATURE_CUSTOM_SERVER_CONNECTIONS_ENABLED", "false")
+            proguardFiles("proguard-rules.pro", "proguard-rules-nuvio.pro")
         }
         create("playstore") {
             dimension = "distribution"
             applicationId = "com.nuvio.app"
+            buildConfigField("boolean", "ZEN_TV_ONLY", "false")
             buildConfigField("boolean", "FEATURE_PLUGINS_ENABLED", "false")
             buildConfigField("boolean", "FEATURE_IN_APP_UPDATES_ENABLED", "false")
             buildConfigField("boolean", "FEATURE_IN_APP_TRAILERS_ENABLED", "false")
             buildConfigField("boolean", "FEATURE_EXTERNAL_TRAILERS_ENABLED", "true")
             buildConfigField("boolean", "FEATURE_EXTERNAL_PLAYBACK_KEEP_ALIVE_ENABLED", "false")
             buildConfigField("boolean", "FEATURE_CUSTOM_SERVER_CONNECTIONS_ENABLED", "false")
+            proguardFiles("proguard-rules.pro", "proguard-rules-nuvio.pro")
+        }
+        create("zen") {
+            dimension = "distribution"
+            buildConfigField("boolean", "ZEN_TV_ONLY", "true")
+            buildConfigField("boolean", "FEATURE_PLUGINS_ENABLED", "false")
+            buildConfigField("boolean", "FEATURE_IN_APP_UPDATES_ENABLED", "false")
+            buildConfigField("boolean", "FEATURE_IN_APP_TRAILERS_ENABLED", "false")
+            buildConfigField("boolean", "FEATURE_EXTERNAL_TRAILERS_ENABLED", "false")
+            buildConfigField("boolean", "FEATURE_EXTERNAL_PLAYBACK_KEEP_ALIVE_ENABLED", "false")
+            buildConfigField("boolean", "FEATURE_CUSTOM_SERVER_CONNECTIONS_ENABLED", "false")
+            proguardFiles("proguard-rules.pro")
         }
     }
 
@@ -264,8 +279,7 @@ android {
             isMinifyEnabled = minifyDebug
             isShrinkResources = minifyDebug
             proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
+                getDefaultProguardFile("proguard-android-optimize.txt")
             )
 
             buildConfigField("boolean", "IS_DEBUG_BUILD", "true")
@@ -292,8 +306,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
+                getDefaultProguardFile("proguard-android-optimize.txt")
             )
             signingConfig = if (useDebugReleaseSigning) {
                 signingConfigs.getByName("debug")
@@ -328,8 +341,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
+                getDefaultProguardFile("proguard-android-optimize.txt")
             )
             buildConfigField("boolean", "IS_DEBUG_BUILD", "true")
             buildConfigField("String", "SENTRY_ENVIRONMENT", buildConfigString("benchmark"))
@@ -378,6 +390,7 @@ android {
             jniLibs.srcDir(layout.buildDirectory.dir("generated/usenet/jniLibs"))
             assets.srcDir(rootProject.file("native/usenet/licenses"))
         }
+        getByName("zen").java.srcDir("src/playstore/java")
     }
 
     packaging {
@@ -414,8 +427,14 @@ android {
 
 androidComponents {
     onVariants(selector().withBuildType("debug")) { variant ->
-        val isPlaystore = variant.productFlavors.any { it.second == "playstore" }
-        variant.applicationId.set(if (isPlaystore) "com.nuvio.appdebug" else "com.nuviodebug.com")
+        val flavor = variant.productFlavors.firstOrNull()?.second
+        variant.applicationId.set(
+            when (flavor) {
+                "playstore" -> "com.nuvio.appdebug"
+                "zen" -> "com.nuvio.tv.debug"
+                else -> "com.nuviodebug.com"
+            }
+        )
     }
     // Only the full flavor ships the in-app updater.
     onVariants(selector().withFlavor("distribution" to "full")) { variant ->
@@ -448,14 +467,16 @@ composeCompiler {
     stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("compose_stability_config.conf"))
 }
 
-// Globally exclude stock media3 modules — replaced by local :nuvio-exoplayer-engine module
-configurations.all {
-    exclude(group = "androidx.media3", module = "media3-exoplayer")
-    exclude(group = "androidx.media3", module = "media3-common")
-    exclude(group = "androidx.media3", module = "media3-datasource")
-    exclude(group = "androidx.media3", module = "media3-datasource-okhttp")
-    exclude(group = "androidx.media3", module = "media3-exoplayer-hls")
-    exclude(group = "androidx.media3", module = "media3-extractor")
+// The Nuvio flavors use the local Media3 fork; Zen uses stock Media3 HLS only.
+configurations.configureEach {
+    if (name.startsWith("full", ignoreCase = true) || name.startsWith("playstore", ignoreCase = true)) {
+        exclude(group = "androidx.media3", module = "media3-exoplayer")
+        exclude(group = "androidx.media3", module = "media3-common")
+        exclude(group = "androidx.media3", module = "media3-datasource")
+        exclude(group = "androidx.media3", module = "media3-datasource-okhttp")
+        exclude(group = "androidx.media3", module = "media3-exoplayer-hls")
+        exclude(group = "androidx.media3", module = "media3-extractor")
+    }
 }
 
 baselineProfile {
@@ -520,7 +541,9 @@ val downloadAudioSyncRuntime by tasks.registering {
 }
 
 dependencies {
-    implementation(files(sherpaOnnxAar).builtBy(downloadAudioSyncRuntime))
+    add("fullImplementation", files(sherpaOnnxAar).builtBy(downloadAudioSyncRuntime))
+    add("playstoreImplementation", files(sherpaOnnxAar).builtBy(downloadAudioSyncRuntime))
+    add("zenCompileOnly", files(sherpaOnnxAar).builtBy(downloadAudioSyncRuntime))
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     val composeBom = platform("androidx.compose:compose-bom:2026.05.01")
 
@@ -586,52 +609,85 @@ dependencies {
     implementation(libs.lifecycle.viewmodel.compose)
 
     // Media3 — remaining stock modules from Maven (not forked)
-    implementation(libs.media3.exoplayer.hls)
-    implementation(libs.media3.exoplayer.dash)
-    implementation(libs.media3.exoplayer.smoothstreaming)
-    implementation(libs.media3.exoplayer.rtsp)
-    implementation(libs.media3.decoder)
-    implementation(libs.media3.session)
-    implementation(libs.media3.container)
-    implementation("androidx.media3:media3-effect:1.8.0")
+    listOf("full", "playstore").forEach { flavor ->
+        add("${flavor}Implementation", libs.media3.exoplayer.hls)
+        add("${flavor}Implementation", libs.media3.exoplayer.dash)
+        add("${flavor}Implementation", libs.media3.exoplayer.smoothstreaming)
+        add("${flavor}Implementation", libs.media3.exoplayer.rtsp)
+        add("${flavor}Implementation", libs.media3.decoder)
+        add("${flavor}Implementation", libs.media3.session)
+        add("${flavor}Implementation", libs.media3.container)
+        add("${flavor}Implementation", "androidx.media3:media3-effect:1.8.0")
+    }
+    add("zenRuntimeOnly", libs.media3.exoplayer.hls)
+    add("zenCompileOnly", libs.media3.exoplayer.dash)
+    add("zenCompileOnly", libs.media3.exoplayer.smoothstreaming)
+    add("zenCompileOnly", libs.media3.exoplayer.rtsp)
+    add("zenCompileOnly", libs.media3.decoder)
+    add("zenCompileOnly", libs.media3.session)
+    add("zenCompileOnly", libs.media3.container)
+    add("zenCompileOnly", "androidx.media3:media3-effect:1.8.0")
 
     // Transitive dependencies required by forked local AARs (not bundled in AARs):
     // - Guava: needed by lib-common (ImmutableList/ImmutableSet in Tracks, Player API)
     // - media3-database: needed by lib-datasource (cache/storage layer)
     // - annotation-experimental: needed by lib-common (OptIn annotations)
-    implementation("com.google.guava:guava:33.3.1-android")
-    implementation("androidx.media3:media3-database:1.8.0")
+    add("fullImplementation", "com.google.guava:guava:33.3.1-android")
+    add("playstoreImplementation", "com.google.guava:guava:33.3.1-android")
+    add("zenRuntimeOnly", "com.google.guava:guava:33.3.1-android")
+    add("fullImplementation", "androidx.media3:media3-database:1.8.0")
+    add("playstoreImplementation", "androidx.media3:media3-database:1.8.0")
+    add("zenRuntimeOnly", "androidx.media3:media3-database:1.8.0")
     implementation("androidx.annotation:annotation-experimental:1.3.1")
 
     // Nuvio Engine local AARs (replaces lib-exoplayer, lib-common, lib-datasource, lib-datasource-okhttp, lib-exoplayer-hls, lib-extractor)
-    implementation(files(
+    val nuvioMediaAars = files(
         "libs/lib-common-release.aar",
         "libs/lib-datasource-release.aar",
         "libs/lib-datasource-okhttp-release.aar",
         "libs/lib-exoplayer-release.aar",
         "libs/lib-exoplayer-hls-release.aar",
         "libs/lib-extractor-release.aar"
-    ))
+    )
+    add("fullImplementation", nuvioMediaAars)
+    add("playstoreImplementation", nuvioMediaAars)
+    add("zenCompileOnly", nuvioMediaAars)
     implementation(libs.media3.ui)
 
     // Local decoder AARs (AV1, IAMF, MPEG-H)
-    implementation(files(
+    val localDecoderAars = files(
         "libs/lib-decoder-av1-release.aar",
         "libs/lib-decoder-mpegh-release.aar"
-    ))
+    )
+    add("fullImplementation", localDecoderAars)
+    add("playstoreImplementation", localDecoderAars)
+    add("zenCompileOnly", localDecoderAars)
     add("fullImplementation", files("libs/lib-decoder-iamf-release.aar"))
-    implementation(files("libs/lib-nuvio-engine-android-0.1.9.aar"))
+    add("fullImplementation", files("libs/lib-nuvio-engine-android-0.1.9.aar"))
+    add("playstoreImplementation", files("libs/lib-nuvio-engine-android-0.1.9.aar"))
+    add("zenCompileOnly", files("libs/lib-nuvio-engine-android-0.1.9.aar"))
     if (useLocalFfmpegDecoder) {
-        implementation(project(":ffmpeg-decoder-downmix"))
+        add("fullImplementation", project(":ffmpeg-decoder-downmix"))
+        add("playstoreImplementation", project(":ffmpeg-decoder-downmix"))
+        add("zenCompileOnly", project(":ffmpeg-decoder-downmix"))
     } else {
-        implementation(files("libs/lib-decoder-ffmpeg-release.aar"))
+        val ffmpegDecoder = files("libs/lib-decoder-ffmpeg-release.aar")
+        add("fullImplementation", ffmpegDecoder)
+        add("playstoreImplementation", ffmpegDecoder)
+        add("zenCompileOnly", ffmpegDecoder)
     }
 
     // libass - atlas-based subtitle rendering (from NuvioMedia/nuvio-libass)
-    implementation(files("libs/nuvio-libass-release.aar"))
+    add("fullImplementation", files("libs/nuvio-libass-release.aar"))
+    add("playstoreImplementation", files("libs/nuvio-libass-release.aar"))
+    add("zenCompileOnly", files("libs/nuvio-libass-release.aar"))
     // Local nextlib-mediainfo fork (static FFmpeg; no libav*.so in final AAR)
-    implementation(files("libs/nextlib-mediainfo-local.aar"))
-    implementation("io.github.abdallahmehiz:mpv-android-lib:0.2.2")
+    add("fullImplementation", files("libs/nextlib-mediainfo-local.aar"))
+    add("playstoreImplementation", files("libs/nextlib-mediainfo-local.aar"))
+    add("zenCompileOnly", files("libs/nextlib-mediainfo-local.aar"))
+    add("fullImplementation", "io.github.abdallahmehiz:mpv-android-lib:0.2.2")
+    add("playstoreImplementation", "io.github.abdallahmehiz:mpv-android-lib:0.2.2")
+    add("zenCompileOnly", "io.github.abdallahmehiz:mpv-android-lib:0.2.2")
     implementation("dev.chrisbanes.haze:haze-android:1.7.2") {
         exclude(group = "org.jetbrains.compose.ui")
         exclude(group = "org.jetbrains.compose.foundation")

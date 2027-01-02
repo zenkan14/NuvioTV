@@ -3,19 +3,23 @@ package com.nuvio.tv.ui.screens.zina
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nuvio.tv.data.local.ZinaDevicePreferences
 import com.nuvio.tv.data.zina.ZinaAccountDetails
 import com.nuvio.tv.data.zina.ZinaCatalogEntry
 import com.nuvio.tv.data.zina.ZinaCatalogRepository
 import com.nuvio.tv.data.zina.ZinaCatalogSession
 import com.nuvio.tv.data.zina.ZinaCategory
 import com.nuvio.tv.data.zina.ZinaInactiveAccountException
+import com.nuvio.tv.data.zina.ZinaSubCategory
 import com.nuvio.tv.data.zina.ZinaVodSection
+import com.nuvio.tv.data.zina.isBalancerBacked
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -31,12 +35,19 @@ internal data class ZinaCatalogUiState(
     val error: String? = null,
     val account: ZinaAccountDetails? = null,
     val categories: List<ZinaCategory> = emptyList(),
+    val subCategories: List<ZinaSubCategory> = emptyList(),
+    val selectedSubCategoryId: String? = null,
     val vodCategories: List<ZinaCatalogEntry> = emptyList(),
     val selectedCategoryId: String? = null,
     val entries: List<ZinaCatalogEntry> = emptyList(),
     val pageTitle: String = ZinaCatalogSection.LIVE_TV.title,
     val canGoBack: Boolean = false,
     val playbackHeaders: Map<String, String> = emptyMap()
+)
+
+internal data class ZinaResolvedPlayback(
+    val url: String,
+    val headers: Map<String, String>
 )
 
 private data class ZinaCatalogPage(
@@ -71,20 +82,36 @@ internal fun vodHomeNavigationItems(
 
 @HiltViewModel
 internal class ZinaCatalogViewModel @Inject constructor(
-    private val repository: ZinaCatalogRepository
+    private val repository: ZinaCatalogRepository,
+    devicePreferences: ZinaDevicePreferences
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ZinaCatalogUiState())
     val uiState = _uiState.asStateFlow()
 
     private var activeSession: ZinaCatalogSession? = null
     private var pageStack: List<ZinaCatalogPage> = emptyList()
+    private var liveEntries: List<ZinaCatalogEntry> = emptyList()
     private var loadGeneration = 0
+
+    init {
+        viewModelScope.launch {
+            var previousMacAddress: String? = null
+            devicePreferences.resolvedMacAddress.collect { macAddress ->
+                val changed = previousMacAddress != null && previousMacAddress != macAddress
+                previousMacAddress = macAddress
+                if (changed && activeSession != null) {
+                    load(_uiState.value.section, forceRefresh = true)
+                }
+            }
+        }
+    }
 
     fun load(section: ZinaCatalogSection, forceRefresh: Boolean = false) {
         if (!forceRefresh && _uiState.value.section == section && activeSession != null) return
         val generation = ++loadGeneration
         activeSession = null
         pageStack = emptyList()
+        liveEntries = emptyList()
         _uiState.value = ZinaCatalogUiState(section = section, isLoading = true, pageTitle = section.title)
         viewModelScope.launch {
             try {
@@ -134,7 +161,13 @@ internal class ZinaCatalogViewModel @Inject constructor(
             try {
                 val entries = repository.fetchPage(url, category.name, session)
                 if (generation != loadGeneration) return@launch
-                _uiState.update { it.copy(isLoading = false, entries = entries) }
+                liveEntries = entries.sortedBy { it.order ?: Int.MAX_VALUE }
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        entries = filterLiveEntries(liveEntries, it.selectedSubCategoryId)
+                    )
+                }
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Exception) {
@@ -146,7 +179,11 @@ internal class ZinaCatalogViewModel @Inject constructor(
     }
 
     fun openEntry(entry: ZinaCatalogEntry) {
-        val url = entry.nextPageUrl ?: return
+        val url = entry.nextPageUrl
+        if (url == null) {
+            _uiState.update { it.copy(error = "Zina returned neither a stream URL nor a content-page URL for this item.") }
+            return
+        }
         val session = activeSession ?: return
         val generation = ++loadGeneration
         val current = _uiState.value
@@ -174,6 +211,59 @@ internal class ZinaCatalogViewModel @Inject constructor(
                 _uiState.update { it.copy(isLoading = false, error = userFacingError(exception)) }
             }
         }
+    }
+
+    suspend fun resolveBalancerPlayback(entry: ZinaCatalogEntry): ZinaResolvedPlayback? {
+        val session = activeSession
+        if (session == null) {
+            _uiState.update { it.copy(error = "Zina session is not ready. Refresh and try again.") }
+            return null
+        }
+        if (!entry.isBalancerBacked()) {
+            _uiState.update { it.copy(error = "Zina channel does not contain a supported balancer link.") }
+            return null
+        }
+        val generation = ++loadGeneration
+        _uiState.update { it.copy(isLoading = true, error = null) }
+        return try {
+            val url = repository.resolveBalancer(entry, session)
+            if (generation != loadGeneration) return null
+            ZinaResolvedPlayback(
+                url = url,
+                headers = session.headers.filterKeys { it.equals("User-Agent", ignoreCase = true) }
+            )
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            if (generation == loadGeneration) {
+                Log.e(TAG, "Unable to resolve Zina balancer channel", exception)
+                _uiState.update { it.copy(error = userFacingError(exception)) }
+            }
+            null
+        } finally {
+            if (generation == loadGeneration) {
+                _uiState.update { it.copy(isLoading = false) }
+            }
+        }
+    }
+
+    fun selectSubCategory(subCategory: ZinaSubCategory?) {
+        val selectedId = subCategory?.id
+        _uiState.update {
+            it.copy(
+                selectedSubCategoryId = selectedId,
+                entries = filterLiveEntries(liveEntries, selectedId)
+            )
+        }
+    }
+
+    private fun filterLiveEntries(
+        entries: List<ZinaCatalogEntry>,
+        subCategoryId: String?
+    ): List<ZinaCatalogEntry> {
+        if (subCategoryId.isNullOrBlank() || subCategoryId == "65535") return entries
+        val id = subCategoryId.toIntOrNull() ?: return entries
+        return entries.filter { entry -> entry.language == id }
     }
 
     fun goBack() {
@@ -214,6 +304,7 @@ internal class ZinaCatalogViewModel @Inject constructor(
                     isLoading = false,
                     account = session.account,
                     categories = session.categories,
+                    subCategories = session.subCategories,
                     playbackHeaders = session.headers,
                     error = "Zina did not return any Live TV categories."
                 )
@@ -224,6 +315,7 @@ internal class ZinaCatalogViewModel @Inject constructor(
             it.copy(
                 account = session.account,
                 categories = session.categories,
+                subCategories = session.subCategories,
                 selectedCategoryId = firstCategory.id,
                 pageTitle = firstCategory.name,
                 canGoBack = true,
@@ -233,14 +325,16 @@ internal class ZinaCatalogViewModel @Inject constructor(
         val entries = firstCategory.downloadUrl?.let {
             repository.fetchPage(it, firstCategory.name, session)
         }.orEmpty()
+        liveEntries = entries.sortedBy { it.order ?: Int.MAX_VALUE }
         if (generation != loadGeneration) return
         _uiState.update {
             it.copy(
                 isLoading = false,
                 account = session.account,
                 categories = session.categories,
+                subCategories = session.subCategories,
                 selectedCategoryId = firstCategory.id,
-                entries = entries,
+                entries = liveEntries,
                 pageTitle = firstCategory.name,
                 canGoBack = true,
                 playbackHeaders = session.headers

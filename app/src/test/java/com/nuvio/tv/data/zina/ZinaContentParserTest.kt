@@ -1,7 +1,6 @@
 package com.nuvio.tv.data.zina
 
 import com.squareup.moshi.Moshi
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -216,7 +215,12 @@ class ZinaContentParserTest {
             "Channels"
         ).single()
 
-        assertEquals("HS/A+B==", channel.streamUrl?.toHttpUrlOrNull()?.queryParameter("prefix"))
+        assertEquals("HS/A+B==", channel.prefix)
+        assertEquals("http://stream.example/content/balancer", channel.channelUrl)
+        assertEquals("http://stream.example/content/balancer", channel.domain)
+        assertNull(channel.streamUrl)
+        assertNull(channel.nextPageUrl)
+        assertTrue(channel.isBalancerBacked())
 
         val payload = ZinaContentParser.parseLoginPayload(
             """

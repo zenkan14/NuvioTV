@@ -15,6 +15,7 @@ import kotlinx.coroutines.sync.Mutex
 internal data class ZinaCatalogSession(
     val account: ZinaAccountDetails,
     val categories: List<ZinaCategory>,
+    val subCategories: List<ZinaSubCategory> = emptyList(),
     val movies: ZinaVodSection,
     val series: ZinaVodSection,
     val headers: Map<String, String>,
@@ -102,6 +103,7 @@ internal class ZinaCatalogRepository @Inject constructor(
             categories = payload.categories.map { category ->
                 category.copy(downloadUrl = category.downloadUrl?.let { resolve(it) ?: it })
             },
+            subCategories = payload.subCategories,
             movies = resolveVodSection(payload.movies, resolve),
             series = resolveVodSection(payload.series, resolve),
             headers = exchange.headers,
@@ -135,6 +137,20 @@ internal class ZinaCatalogRepository @Inject constructor(
             throw IOException("Zina content request failed with HTTP ${response.httpCode}.")
         }
         return parsePageBody(response.body, title, session.tokenKeySuffix)
+    }
+
+    suspend fun resolveBalancer(
+        entry: ZinaCatalogEntry,
+        session: ZinaCatalogSession
+    ): String {
+        if (!entry.isBalancerBacked()) {
+            throw IOException("Zina channel does not contain a supported balancer link.")
+        }
+        val endpoint = entry.channelUrl
+            ?: throw IOException("Zina balancer channel is missing its endpoint.")
+        val contentPrefix = entry.prefix
+            ?: throw IOException("Zina balancer channel is missing its content token.")
+        return authService.resolveBalancer(endpoint, contentPrefix, session.headers)
     }
 
     private fun resolveVodSection(

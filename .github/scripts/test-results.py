@@ -5,7 +5,10 @@ import sys
 import xml.etree.ElementTree as ET
 
 
-reports = Path("app/build/test-results/testFullDebugUnitTest")
+reports = Path(
+    sys.argv[1] if len(sys.argv) > 1 else "app/build/test-results/testFullDebugUnitTest"
+)
+test_target = sys.argv[2] if len(sys.argv) > 2 else "Full debug unit tests"
 passed = skipped = 0
 failures = []
 for report in sorted(reports.glob("TEST-*.xml")):
@@ -18,7 +21,7 @@ for report in sorted(reports.glob("TEST-*.xml")):
         else:
             passed += 1
 
-summary = ["### Full debug unit tests", "", f"{passed} passed, {len(failures)} failed, {skipped} skipped"]
+summary = [f"### {test_target}", "", f"{passed} passed, {len(failures)} failed, {skipped} skipped"]
 if failures:
     summary.extend(["", "#### Failed tests"])
     for case in failures[:50]:

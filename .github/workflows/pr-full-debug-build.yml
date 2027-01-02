@@ -1,4 +1,4 @@
-name: PR Full Debug Build
+name: PR Zen TV Arm64 Build
 
 on:
   pull_request:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pr-full-debug-build-${{ github.event.pull_request.number || github.ref }}
+  group: pr-zen-tv-debug-build-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -43,28 +43,54 @@ jobs:
           java-version: '17'
           cache: gradle
 
-      - name: Build Full debug and run unit tests
+      - name: Build arm64 Zen TV debug and run shared unit tests
         if: steps.changes.outputs.build == 'true'
+        env:
+          ZINA_API_HASH: ${{ secrets.ZINA_API_HASH }}
+          ZINA_API_KEY: ${{ secrets.ZINA_API_KEY }}
+          ZINA_APP_AUTH_TOKEN: ${{ secrets.ZINA_APP_AUTH_TOKEN }}
+          ZINA_RESPONSE_AES_KEY: ${{ secrets.ZINA_RESPONSE_AES_KEY }}
+          ZINA_RESPONSE_AES_IV: ${{ secrets.ZINA_RESPONSE_AES_IV }}
+          ZINA_KEY_LOGIN_AES_KEY: ${{ secrets.ZINA_KEY_LOGIN_AES_KEY }}
+          ZINA_KEY_LOGIN_AES_IV: ${{ secrets.ZINA_KEY_LOGIN_AES_IV }}
+          ZINA_TOKEN_AES_KEY: ${{ secrets.ZINA_TOKEN_AES_KEY }}
+          ZINA_TOKEN_AES_IV: ${{ secrets.ZINA_TOKEN_AES_IV }}
+          PR_HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
         run: |
+          if [[ "$GITHUB_EVENT_NAME" != "pull_request" || "$PR_HEAD_REPOSITORY" == "$GITHUB_REPOSITORY" ]]; then
+            if [[ -z "$ZINA_API_HASH" || -z "$ZINA_API_KEY" || -z "$ZINA_APP_AUTH_TOKEN" ]]; then
+              echo "::error::Configure ZINA_API_HASH, ZINA_API_KEY, and ZINA_APP_AUTH_TOKEN as GitHub Actions secrets." >&2
+              exit 1
+            fi
+          fi
           printf 'TRAKT_CLIENT_ID=ci-test\nTRAKT_CLIENT_SECRET=ci-test\n' > local.properties
-          ./gradlew -PprCi=true :app:assembleFullDebug :app:testFullDebugUnitTest --continue --stacktrace
+          ./gradlew -PprCi=true -PtargetAbi=arm64-v8a -PminifyDebug=true :app:assembleZenDebug --stacktrace
+          ./gradlew -PprCi=true :app:testFullDebugUnitTest --continue --stacktrace
 
       - name: Summarize unit tests
         if: ${{ !cancelled() && steps.changes.outputs.build == 'true' }}
-        run: python3 .github/scripts/test-results.py
+        run: python3 .github/scripts/test-results.py app/build/test-results/testFullDebugUnitTest "Shared app unit tests"
 
-      - name: Name the universal APK
+      - name: Name the arm64 Zen TV APK
         id: apk
         if: >-
           !cancelled() && steps.changes.outputs.build == 'true' &&
-          (success() || hashFiles('app/build/outputs/apk/full/debug/app-full-debug.apk') != '')
-        run: cp app/build/outputs/apk/full/debug/app-full-debug.apk "$RUNNER_TEMP/app-full-universal-debug.apk"
+          (success() || hashFiles('app/build/outputs/apk/zen/debug/*arm64-v8a*.apk') != '')
+        run: |
+          apk="$(find app/build/outputs/apk/zen/debug -maxdepth 1 -type f -name '*arm64-v8a*.apk' | sort | head -n 1)"
+          if [[ -z "$apk" || ! -f "$apk" ]]; then
+            echo "No arm64 Zen TV debug APK was produced." >&2
+            exit 1
+          fi
+          cp "$apk" "$RUNNER_TEMP/app-zen-arm64-v8a-debug.apk"
+          echo "apk=$RUNNER_TEMP/app-zen-arm64-v8a-debug.apk" >> "$GITHUB_OUTPUT"
 
-      - name: Upload universal Full debug APK
+      - name: Upload arm64 Zen TV debug APK
         if: ${{ !cancelled() && steps.apk.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          path: ${{ runner.temp }}/app-full-universal-debug.apk
+          name: app-zen-arm64-v8a-debug.apk
+          path: ${{ steps.apk.outputs.apk }}
           archive: false
           if-no-files-found: error
           retention-days: 7
@@ -73,7 +99,7 @@ jobs:
         if: ${{ !cancelled() && steps.changes.outputs.build == 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: Full-test-reports
+          name: Shared-unit-test-reports
           path: |
             app/build/reports/tests/testFullDebugUnitTest
             app/build/test-results/testFullDebugUnitTest/*.xml

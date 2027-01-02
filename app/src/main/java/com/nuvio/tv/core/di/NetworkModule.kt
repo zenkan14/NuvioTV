@@ -165,6 +165,16 @@ object NetworkModule {
         }
         .build()
 
+    @Provides
+    @Singleton
+    @Named("zina-balancer")
+    fun provideZinaBalancerOkHttpClient(
+        @Named("zina") okHttpClient: OkHttpClient
+    ): OkHttpClient = okHttpClient.newBuilder()
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .build()
+
     /**
      * Permissive client for addon-provided URLs, including self-hosted servers with self-signed
      * certificates. Uses a separate cache from first-party traffic.

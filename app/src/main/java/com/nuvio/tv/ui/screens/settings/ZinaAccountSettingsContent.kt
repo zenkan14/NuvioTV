@@ -48,7 +48,6 @@ internal fun ZinaAccountSettingsContent(
             style = MaterialTheme.typography.bodySmall,
             color = NuvioTheme.colors.TextTertiary
         )
-        ZinaApiCredentialsSettingsCard()
         Button(
             onClick = viewModel::sendAuthenticationRequest,
             enabled = !state.isConnecting,

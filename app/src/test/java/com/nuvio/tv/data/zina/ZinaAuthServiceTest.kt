@@ -3,6 +3,7 @@ package com.nuvio.tv.data.zina
 import com.nuvio.tv.data.local.ZinaApiCredentials
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ZinaAuthServiceTest {
@@ -71,6 +72,7 @@ class ZinaAuthServiceTest {
             appAuthToken = "fixture-app-token"
         )
 
+        assertTrue(headers["User-Agent"]?.startsWith("Dalvik/2.1.0 ") == true)
         assertEquals("no-cache, no-store, max-age=0", headers["Cache-Control"])
         assertEquals("no-cache", headers["Pragma"])
         assertEquals(ZINA_PLATFORM, headers["x-platform"])
